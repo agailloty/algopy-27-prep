@@ -8,6 +8,10 @@ Ce dépôt regroupe 9 notebooks Jupyter progressifs (`TP0` à `TP8`) construits 
 2. Consultez [MEMENTO.md](./MEMENTO.md) en cas de doute sur une syntaxe ou une méthode : ce fichier rassemble l'ensemble des notions du parcours.
 3. Avancez dans l'ordre du `TP0` au `TP8`. Une première partie se fait en classe, la suite en autonomie à la maison.
 
+## Support de cours
+
+Le diaporama [Introduction à l'algorithmie et à la programmation](./cours/introduction-algorithmie.md) est écrit en Markdown avec Marp. Dans VS Code, ouvrez ce fichier avec l'extension Marp, puis lancez **Marp: Open Preview** pour le visualiser ou **Marp: Export Slide Deck** pour l'exporter en PDF.
+
 ## Parcours (`TP0` à `TP8`)
 
 | TP | Notebook | Challenges | Cadre conseillé | Notions abordées |

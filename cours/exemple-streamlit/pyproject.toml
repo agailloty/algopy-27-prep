@@ -1,0 +1,9 @@
+[project]
+name = "exemple-streamlit"
+version = "0.1.0"
+description = "Application météo progressive pour découvrir Streamlit"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "streamlit>=1.50,<2",
+]

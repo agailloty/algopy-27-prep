@@ -17,6 +17,7 @@ Les diaporamas sont écrits en Markdown avec Marp :
 - [Les fondamentaux de Python](./cours/fondamentaux-python.md), en accompagnement des TP0 à TP8
 - Découvrir Streamlit : [diaporama PDF avec captures intégrées](./cours/decouvrir-streamlit.pdf), [source Marp](./cours/decouvrir-streamlit.md) et [exemple exécutable](./cours/exemple-streamlit/)
 - [Découvrir le web scraping](./cours/decouvrir-webscraping.md) avec Requests, BeautifulSoup et une copie locale d'une page SoFIFA
+- [Automatiser un navigateur avec Playwright](./cours/decouvrir-playwright.md), puis analyser les pages sauvegardées avec BeautifulSoup
 
 Dans VS Code, ouvrez un de ces fichiers avec l'extension Marp, puis lancez **Marp: Open Preview** pour le visualiser ou **Marp: Export Slide Deck** pour l'exporter en PDF.
 

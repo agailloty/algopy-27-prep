@@ -10,7 +10,13 @@ Ce dépôt regroupe 9 notebooks Jupyter progressifs (`TP0` à `TP8`) construits 
 
 ## Support de cours
 
-Le diaporama [Introduction à l'algorithmie et à la programmation](./cours/introduction-algorithmie.md) est écrit en Markdown avec Marp. Dans VS Code, ouvrez ce fichier avec l'extension Marp, puis lancez **Marp: Open Preview** pour le visualiser ou **Marp: Export Slide Deck** pour l'exporter en PDF.
+Les diaporamas sont écrits en Markdown avec Marp :
+
+- [Introduction à l'algorithmie et à la programmation](./cours/introduction-algorithmie.md)
+- [Comprendre Python : des instructions aux objets](./cours/comprendre-python.md), un cours progressif autour d'un fil conducteur
+- [Les fondamentaux de Python](./cours/fondamentaux-python.md), en accompagnement des TP0 à TP8
+
+Dans VS Code, ouvrez un de ces fichiers avec l'extension Marp, puis lancez **Marp: Open Preview** pour le visualiser ou **Marp: Export Slide Deck** pour l'exporter en PDF.
 
 ## Parcours (`TP0` à `TP8`)
 

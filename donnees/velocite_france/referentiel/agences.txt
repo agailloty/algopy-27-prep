@@ -1,0 +1,6 @@
+code;ville;responsable;objectif_t1_ht
+AG-BDX;Bordeaux;Claire Moreau;32000.00
+AG-LIL;Lille;Karim Benali;26000.00
+AG-LYO;Lyon;Sophie Laurent;38000.00
+AG-MRS;Marseille;Thomas Girard;29000.00
+AG-NTE;Nantes;Nadia Petit;24000.00

@@ -1,0 +1,13 @@
+sku;nom;categorie;prix_ht;tva_pct;stock_securite
+VAE-URB-01;VAE Urbain City 28;VAE;1450.00;20;4
+VAE-VTC-02;VAE Tout-Chemin Explorer;VAE;1890.00;20;3
+VAE-CARGO-01;VAE Cargo Famille Longtail;VAE;2850.00;20;2
+VAE-PLI-01;VAE Pliant Metro Compact;VAE;1290.00;20;4
+VEL-VIL-01;Velo Ville Classique 7V;Velo Classique;520.00;20;6
+VEL-GRA-02;Velo Gravel Aventure;Velo Classique;980.00;20;3
+ACC-CAS-01;Casque Urbain LED;Accessoire;65.00;20;15
+ACC-ANT-02;Antivol U Haute Securite;Accessoire;79.00;20;12
+ACC-SAC-03;Sacoche Etanche 20L;Accessoire;55.00;20;10
+ACC-POM-04;Pompe Pied Manometre;Accessoire;38.00;20;10
+BAT-500-01;Batterie Lithium 500Wh;Batterie & Charge;490.00;20;5
+BAT-CHG-02;Chargeur Rapide 4A;Batterie & Charge;95.00;20;8

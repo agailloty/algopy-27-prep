@@ -1,0 +1,5 @@
+FACTURE 040 - AGENCE BORDEAUX
+Date : 2026-03-22
+Client : Domaine Garonne
+Montant HT : 1890.00 EUR
+Statut : PAYEE

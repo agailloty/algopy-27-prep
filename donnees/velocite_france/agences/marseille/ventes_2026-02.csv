@@ -1,0 +1,5 @@
+date;commande_id;sku;quantite;prix_unitaire_ht;statut
+2026-02-05;MRS-005;VAE-PLI-01;2;1290.00;PAYE
+2026-02-11;MRS-006;ACC-ANT-02;0;79.00;PAYE
+2026-02-16;MRS-007;BAT-500-01;2;490.00;paye
+2026-02-22;MRS-008;VAE-CARGO-01;1;2850.00;Annule

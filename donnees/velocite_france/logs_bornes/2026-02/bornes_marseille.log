@@ -1,0 +1,5 @@
+2026-02-03 08:01:44 | MARSEILLE | INFO | Borne M02 demarree
+2026-02-08 10:17:09 | MARSEILLE | ERROR | Connecteur verrouille sur emplacement 1
+2026-02-14 19:22:50 | MARSEILLE | CRITICAL | Coupure alimentation generale station M02
+2026-02-15 09:00:02 | MARSEILLE | INFO | Redemarrage apres intervention
+2026-02-24 16:48:12 | MARSEILLE | ERROR | Capteur de presence HS

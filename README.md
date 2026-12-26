@@ -14,7 +14,9 @@ Les diaporamas sont écrits en Markdown avec Marp :
 
 - [Introduction à l'algorithmie et à la programmation](./cours/introduction-algorithmie.md)
 - [Comprendre Python : des instructions aux objets](./cours/comprendre-python.md), un cours progressif autour d'un fil conducteur
-- [Les fondamentaux de Python](./cours/fondamentaux-python.md), en accompagnement des TP0 à TP8
+- [Les fondamentaux de Python](./cours/fondamentaux-python.md) : cours progressif en 7 modules (variables et `pathlib`, listes/tuples, ensembles/dictionnaires, conditions, boucles et sous-dossiers, fonctions/`csv`/`zipfile`, compréhensions et audit final) avec **28 travaux pratiques** sur le cas d'entreprise **VéloCité France** et références à la documentation officielle Python
+- [Guide de l'enseignant — Les fondamentaux de Python](./cours/guide-enseignant-fondamentaux-python.md) : repères d'animation par module et corrigés Python complets des 28 travaux pratiques
+- [Dossier de travail VéloCité France](./donnees/velocite_france/) (sous-dossiers d'agences, fichiers en vrac, logs et archive ZIP) et script de réinitialisation [`donnees/reinitialiser_velocite.py`](./donnees/reinitialiser_velocite.py)
 - Découvrir Streamlit : [diaporama PDF avec captures intégrées](./cours/decouvrir-streamlit.pdf), [source Marp](./cours/decouvrir-streamlit.md) et [exemple exécutable](./cours/exemple-streamlit/)
 - [Découvrir le web scraping](./cours/decouvrir-webscraping.md) avec Requests, BeautifulSoup et une copie locale d'une page SoFIFA
 - [Automatiser un navigateur avec Playwright](./cours/decouvrir-playwright.md), puis analyser les pages sauvegardées avec BeautifulSoup

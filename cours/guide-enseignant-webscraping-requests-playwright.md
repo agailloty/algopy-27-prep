@@ -52,7 +52,7 @@ for chemin in ["/robots.txt", "/", "/inexistant"]:
         etat = "OK"
     except requests.HTTPError:
         etat = f"HTTPError ({r.status_code})"
-    print(f"{chemin:14s} -> {r.status_code} | {ct} | {etat}")
+    print(chemin, r.status_code, ct, etat)
 ```
 
 ### Corrigé TP 1.2 : Sauvegarder la page 1 du classement FC 26
@@ -68,11 +68,11 @@ r = requests.get(
 )
 r.raise_for_status()
 
-sortie = Path("donnees/velocite_france/exports/fc26_page1.html")
+sortie = Path("fc26_page1.html")
 sortie.write_bytes(r.content)
 
-print(f"Code HTTP : {r.status_code} | Taille : {len(r.content)} octets")
-print(f"Fichier sauvegardé : {sortie}")
+print("Code :", r.status_code, "Taille :", len(r.content))
+print("Fichier :", sortie)
 ```
 
 ### Corrigé TP 1.3 : Consommer l'API JSON `/api/leagues.json`
@@ -85,8 +85,8 @@ r.raise_for_status()
 data = r.json()
 
 print("Ligues représentées :", data["count"])
-for rang, ligue in enumerate(data["leagues"][:3], start=1):
-    print(f"{rang}. {ligue['league_name']} — {ligue['nb_joueurs']} joueurs (moy. {ligue['note_moyenne']:.2f})")
+for ligue in data["leagues"][:3]:
+    print(ligue["league_name"], ligue["nb_joueurs"], ligue["note_moyenne"])
 ```
 
 ---
@@ -103,7 +103,7 @@ from pathlib import Path
 from urllib.parse import urljoin
 from bs4 import BeautifulSoup
 
-html = Path("donnees/velocite_france/exports/fc26_page1.html").read_bytes()
+html = Path("fc26_page1.html").read_bytes()
 soup = BeautifulSoup(html, "html.parser")
 lignes = soup.select("tr.ligne-joueur")
 
@@ -113,8 +113,8 @@ postes = j0.select_one(".postes").get_text(strip=True)
 ovr = j0.select_one("em.note-ovr").get_text(strip=True)
 
 print("Titre :", soup.title.get_text(strip=True))
-print("Joueurs sur la page 1 :", len(lignes))
-print(f"1er : {lien.get_text(strip=True)} ({postes}) | {j0.get('data-club')} ({j0.get('data-ligue')}) | OVR {ovr}")
+print("Joueurs :", len(lignes))
+print(lien.get_text(strip=True), postes, j0.get("data-club"), j0.get("data-ligue"), ovr)
 print("URL :", urljoin("https://fc26players.netlify.app/", lien["href"]))
 ```
 
@@ -138,7 +138,7 @@ def convertir_valeur_eur(texte):
     return int(t)
 
 
-soup = BeautifulSoup(Path("donnees/velocite_france/exports/fc26_page1.html").read_bytes(), "html.parser")
+soup = BeautifulSoup(Path("fc26_page1.html").read_bytes(), "html.parser")
 joueurs_p1 = []
 for tr in soup.select("tr.ligne-joueur"):
     joueurs_p1.append({
@@ -154,8 +154,10 @@ for tr in soup.select("tr.ligne-joueur"):
 
 vals = [j["valeur_eur"] for j in joueurs_p1 if j["valeur_eur"] is not None]
 age_moy = round(sum(j["age"] for j in joueurs_p1) / len(joueurs_p1), 2)
-print("Top 3 :", [(j["nom"], j["ovr"], j["valeur_eur"]) for j in joueurs_p1[:3]])
-print(f"Valeur moyenne (page 1) : {round(sum(vals) / len(vals))} EUR | Âge moyen : {age_moy} ans")
+for j in joueurs_p1[:3]:
+    print(j["nom"], j["ovr"], j["valeur_eur"])
+print("Valeur moyenne :", round(sum(vals) / len(vals)))
+print("Âge moyen :", age_moy)
 ```
 
 ### Corrigé TP 2.3 : Repérer `.badge-pepite` et exporter en CSV
@@ -167,7 +169,7 @@ from pathlib import Path
 pepites = [j["nom"] for j in joueurs_p1 if j["pepite"]]
 print(f"Pépites détectées sur la page 1 ({len(pepites)}) : {pepites}")
 
-sortie = Path("donnees/velocite_france/exports/fc26_page1.csv")
+sortie = Path("fc26_page1.csv")
 with sortie.open("w", encoding="utf-8", newline="") as f:
     w = csv.writer(f, delimiter=";")
     w.writerow(["id", "nom", "club", "ligue", "age", "ovr", "valeur_eur", "pepite"])
@@ -190,7 +192,7 @@ from urllib.parse import urljoin
 from bs4 import BeautifulSoup
 import requests
 
-captures = Path("donnees/velocite_france/exports/captures_fc26")
+captures = Path("captures_fc26")
 captures.mkdir(parents=True, exist_ok=True)
 
 url = "https://fc26players.netlify.app/joueurs/page-1.html"
@@ -218,7 +220,7 @@ print(f"Pages collectées : {len(fichiers)} (de {fichiers[0].name} à {fichiers[
 from pathlib import Path
 from bs4 import BeautifulSoup
 
-captures = Path("donnees/velocite_france/exports/captures_fc26")
+captures = Path("captures_fc26")
 tous500 = []
 
 for f_html in sorted(captures.glob("page-*.html")):
@@ -256,7 +258,7 @@ import csv
 from pathlib import Path
 import requests
 
-sortie = Path("donnees/velocite_france/exports/fc26_500_joueurs.csv")
+sortie = Path("fc26_500_joueurs.csv")
 with sortie.open("w", encoding="utf-8", newline="") as f:
     w = csv.writer(f, delimiter=";")
     w.writerow(["id", "nom", "club", "ligue", "nation", "age", "ovr", "valeur_eur", "pepite"])
@@ -281,11 +283,11 @@ import requests
 
 r_scout = requests.get("https://fc26players.netlify.app/scout.html", timeout=10)
 s_scout = BeautifulSoup(r_scout.content, "html.parser")
-print(f"/scout.html              -> {r_scout.status_code} | .ligne-scout : {len(s_scout.select('.ligne-scout'))} | scripts : {[s.get('src') for s in s_scout.select('script[src^=\"/assets/\"]')]}")
+print("/scout.html", r_scout.status_code, len(s_scout.select(".ligne-scout")), [s.get("src") for s in s_scout.select('script[src^="/assets/"]')])
 
 r_det = requests.get("https://fc26players.netlify.app/joueur/detail?id=231747", timeout=10)
 s_det = BeautifulSoup(r_det.content, "html.parser")
-print(f"/joueur/detail?id=231747 -> {r_det.status_code} | td[data-stat] : {len(s_det.select('td[data-stat]'))} | scripts : {[s.get('src') for s in s_det.select('script[src^=\"/assets/\"]')]}")
+print("/joueur/detail", r_det.status_code, len(s_det.select("td[data-stat]")), [s.get("src") for s in s_det.select('script[src^="/assets/"]')])
 ```
 
 ### Corrigé TP 4.2 : Investiguer `/assets/scout.js` et `/api/top500.json`
@@ -316,8 +318,6 @@ print("500e joueur :", players[-1]["short_name"], players[-1]["overall"])
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-exports = Path("donnees/velocite_france/exports")
-
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)
     context = browser.new_context(locale="fr-FR")
@@ -333,8 +333,8 @@ with sync_playwright() as p:
     vingtieme = lignes.nth(19).locator("strong").inner_text()
     print(f"1er : {premier} | 20e : {vingtieme}")
 
-    (exports / "fc26_scout_rendu.html").write_text(page.content(), encoding="utf-8")
-    page.screenshot(path=str(exports / "fc26_scout.png"), full_page=True)
+    Path("fc26_scout_rendu.html").write_text(page.content(), encoding="utf-8")
+    page.screenshot(path="fc26_scout.png", full_page=True)
     browser.close()
 ```
 
@@ -355,13 +355,13 @@ with sync_playwright() as p:
     sho = page.locator('td[data-stat="shooting"]').inner_text()
     clause = page.locator('td[data-champ="clause"]').inner_text()
     nb_traits = page.locator("ul.traits li").count()
-    print(f"Fiche dynamique K. Mbappé : PAC {pac} | SHO {sho} | Clause : {clause} | {nb_traits} styles de jeu")
+    print("Mbappé :", pac, sho, clause, nb_traits)
     browser.close()
 
-html = Path("donnees/velocite_france/exports/fc26_scout_rendu.html").read_text(encoding="utf-8")
+html = Path("fc26_scout_rendu.html").read_text(encoding="utf-8")
 soup = BeautifulSoup(html, "html.parser")
 notes = [int(tr.select_one("em.note-ovr").get_text(strip=True)) for tr in soup.select("tr.ligne-scout")]
-print(f"Scout hors-ligne ({len(notes)} joueurs) : Note min {min(notes)} | Note max {max(notes)} | Moyenne {round(sum(notes) / len(notes), 2):.2f}")
+print("Min / Max / Moyenne :", min(notes), max(notes), round(sum(notes) / len(notes), 2))
 ```
 
 ---
@@ -394,7 +394,7 @@ with sync_playwright() as p:
         club = tr.get_attribute("data-club")
         age = tr.locator("td").nth(3).inner_text()
         ovr = tr.locator("em.note-ovr").inner_text()
-        print(f"- {nom} ({club}, {age} ans, OVR {ovr})")
+        print(nom, club, age, ovr)
     browser.close()
 ```
 
@@ -418,7 +418,7 @@ with sync_playwright() as p:
     for i in range(4):
         tr = lignes.nth(i)
         cols = [tr.locator("td").nth(c).inner_text() for c in range(4)]
-        print(f"{cols[0]:16s} | {cols[1]} vs {cols[2]} | écart {cols[3]}")
+        print(cols)
     browser.close()
 ```
 
@@ -446,7 +446,7 @@ with sync_playwright() as p:
         resultats.append(cols)
     browser.close()
 
-sortie = Path("donnees/velocite_france/exports/fc26_top10_pepites.csv")
+sortie = Path("fc26_top10_pepites.csv")
 with sortie.open("w", encoding="utf-8", newline="") as f:
     w = csv.writer(f, delimiter=";")
     w.writerow(["rang", "nom", "club", "age", "progression", "score_pepite"])

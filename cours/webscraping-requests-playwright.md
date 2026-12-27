@@ -197,12 +197,173 @@ Cours progressif avec travaux pratiques.
 
 | Module | Notions abordées | Bibliothèques |
 | :--- | :--- | :--- |
+| **0. Cadre théorique** | Navigateur vs requête `GET`, en-têtes HTTP, HTML structuré, CSS / XPath, lien *Fondamentaux Python* | Bases Python |
 | **1. Protocole HTTP et `requests`** | Requêtes `GET`, codes HTTP, en-têtes, `.content` / `.text` / `.json()`, `robots.txt` | `requests`, `pathlib`, `json` |
 | **2. HTML et `BeautifulSoup`** | Arbre HTML, sélecteurs CSS, cellules imbriquées, balises optionnelles, `urljoin()` | `beautifulsoup4`, `urllib.parse`, `csv` |
 | **3. Pagination et sessions** | Suivi de `a.suivant`, `requests.Session()`, temporisation, fiches détaillées | `requests`, `beautifulsoup4`, `time` |
 | **4. Limites de `requests` et DOM dynamique** | HTML brut vs DOM exécuté par JavaScript, diagnostic Réseau, architecture Playwright | `requests`, `playwright` |
 | **5. Fonctionnement de `Playwright`** | Cycle navigateur / contexte / page, *locators*, *auto-waiting*, `page.content()` | `playwright`, `beautifulsoup4` |
 | **6. Interactions, calculs client et Codegen** | `click()`, `fill()`, `select_option()`, onglets, modales, `expect_response()`, `codegen` | `playwright`, `csv` |
+
+---
+
+<!-- _class: split has-doc -->
+
+## Qu'est-ce que le web scraping ?
+
+<div>
+
+### Ce que fait un navigateur web
+En règle générale, on ouvre une page en ligne avec un **navigateur** (Chrome, Firefox, Safari…). En coulisses, ce navigateur dialogue avec un **serveur distant** qui héberge le site :
+1. Il envoie une **requête HTTP**, le plus souvent de type **`GET`**, pour demander une page précise (une URL).
+2. Le serveur répond en renvoyant le contenu de la page (souvent du **HTML** ou du **JSON**).
+3. Le navigateur met ce contenu en forme à l'écran.
+
+```text
+Navigateur ── GET /page-1.html ──▶ Serveur
+Navigateur ◀── 200 OK + HTML  ───  Serveur
+```
+
+</div>
+
+<div>
+
+### Ce que nous allons faire avec Python
+Il est tout à fait possible d'envoyer **exactement la même requête `GET`** depuis un script Python pour communiquer directement avec le serveur distant :
+- Python reçoit la même réponse brute que le navigateur.
+- Le **web scraping** consiste à automatiser cette collecte pour extraire les informations utiles et les transformer en données exploitables (`list`, `dict`, fichiers CSV).
+
+<div class="note"><strong>L'idée clé :</strong> le navigateur affiche une page web pour un humain ; Python récupère la même réponse pour en extraire automatiquement les données.</div>
+
+</div>
+
+<div class="doc-footer">Documentation officielle : <a href="https://developer.mozilla.org/fr/docs/Web/HTTP/Overview">MDN — Aperçu de HTTP</a> · <a href="https://developer.mozilla.org/fr/docs/Web/HTTP/Methods/GET">MDN — Méthode HTTP GET</a></div>
+
+---
+
+<!-- _class: split has-doc compact -->
+
+## Les en-têtes de requêtes HTTP (*headers*)
+
+<div>
+
+### À quoi servent les en-têtes ?
+À chaque requête `GET`, le client joint des **en-têtes** (*headers*) : des paires **`clé: valeur`** qui donnent au serveur du contexte sur l'expéditeur et sur le format attendu.
+
+En Python, on les écrit naturellement avec un **dictionnaire (`dict`)** :
+
+```python
+headers = {
+    "User-Agent": "CoursPythonScraping/1.0",
+    "Accept-Language": "fr-FR",
+}
+```
+
+<div class="tip">Sans précision, <code>requests</code> envoie un <code>User-Agent</code> comme <code>python-requests/2.x</code> : le serveur reconnaît aussitôt un script plutôt qu'un navigateur.</div>
+
+</div>
+
+<div>
+
+### Ce que les navigateurs populaires envoient
+Chrome, Firefox, Edge ou Safari incluent automatiquement plusieurs en-têtes pour s'identifier auprès du serveur :
+
+| En-tête | Rôle | Exemple |
+| :--- | :--- | :--- |
+| **`User-Agent`** | Identifie le navigateur, son moteur et le système | `Mozilla/5.0 (...) Chrome/131.0` |
+| **`Accept`** | Formats de contenu compris | `text/html, application/json` |
+| **`Accept-Language`** | Langue préférée de l'utilisateur | `fr-FR,fr;q=0.9,en;q=0.8` |
+| **`Referer`** | Page d'origine d'où vient la visite | `https://site.fr/accueil` |
+
+</div>
+
+<div class="doc-footer">Documentation officielle : <a href="https://developer.mozilla.org/fr/docs/Web/HTTP/Headers">MDN — En-têtes HTTP</a> · <a href="https://developer.mozilla.org/fr/docs/Web/HTTP/Headers/User-Agent">MDN — User-Agent</a></div>
+
+---
+
+<!-- _class: split has-doc -->
+
+## Le HTML : une page web vue comme un jeu de données
+
+<div>
+
+### Un langage de balisage imbriqué
+Le **HTML** (*HyperText Markup Language*) structure une page web avec des **balises** imbriquées (`<table>`, `<tr>`, `<td>`, `<a>`, `<span>`) et des **attributs** (`class`, `id`, `href`, `data-*`) :
+
+```html
+<tr class="ligne-pays" data-pays="France">
+  <td>
+    <a class="lien-pays"
+       href="/pays/detail?slug=france">France</a>
+  </td>
+  <td>
+    <span class="valeur-pib">44 408 $</span>
+  </td>
+</tr>
+```
+
+</div>
+
+<div>
+
+### Le même extrait vu comme des données Python
+En web scraping, on peut voir une page HTML comme un **jeu de données imbriqué**, très proche des `list` et `dict` vus dans les *Fondamentaux Python* :
+
+```python
+ligne = {
+    "pays": "France",
+    "href": "/pays/detail?slug=france",
+    "valeur_pib": "44 408 $",
+}
+```
+
+<div class="note"><strong>Objectif :</strong> repérer dans quelles balises et quels attributs se cachent les données utiles pour les récupérer dans des variables Python.</div>
+
+</div>
+
+<div class="doc-footer">Documentation officielle : <a href="https://developer.mozilla.org/fr/docs/Learn/HTML/Introduction_to_HTML/Getting_started">MDN — Débuter avec HTML</a></div>
+
+---
+
+<!-- _class: has-doc compact -->
+
+## Requêter le HTML : sélecteurs CSS et XPath
+
+Plutôt que de fouiller à la main une grande chaîne `str`, on interroge la structure HTML avec un **langage de requête** dédié :
+- **Sélecteurs CSS** : syntaxe courte issue de la mise en forme web. On désigne une balise (`tr`), une classe (`.valeur-pib`), un identifiant (`#table-explorateur`), un attribut (`[data-pays="France"]`) ou une imbrication (`tr.ligne-pays a`).
+- **XPath** (*XML Path Language*) : langage de **chemins hiérarchiques**, proche d'un chemin de dossiers (`//tr/...`). Plus verbeux, mais très expressif (remonter vers un parent, filtrer selon le texte d'une balise).
+
+| Ce que l'on veut cibler | Sélecteur CSS | Expression XPath |
+| :--- | :--- | :--- |
+| Toutes les lignes de pays | `tr.ligne-pays` | `//tr[@class="ligne-pays"]` |
+| Le lien à l'intérieur d'une ligne | `tr.ligne-pays a.lien-pays` | `//tr[@class="ligne-pays"]//a[@class="lien-pays"]` |
+| Un élément par son identifiant (`id`) | `#table-explorateur` | `//*[@id="table-explorateur"]` |
+| Une balise par un attribut `data-*` | `[data-pays="France"]` | `//*[@data-pays="France"]` |
+
+<div class="tip"><strong>Dans ce cours :</strong> nous privilégions les <strong>sélecteurs CSS</strong>, plus concis pour débuter et pris en charge directement par <code>BeautifulSoup</code> et <code>Playwright</code>.</div>
+
+<div class="doc-footer">Documentation officielle : <a href="https://developer.mozilla.org/fr/docs/Web/CSS/CSS_selectors">MDN — Sélecteurs CSS</a> · <a href="https://developer.mozilla.org/fr/docs/Web/XPath">MDN — XPath</a></div>
+
+---
+
+<!-- _class: has-doc compact -->
+
+## Faire le lien avec les *Fondamentaux Python*
+
+Le web scraping ne demande pas d'apprendre un nouveau langage : il réutilise directement les bases Python déjà vues.
+
+| Notion des *Fondamentaux Python* | À quoi elle sert concrètement en web scraping |
+| :--- | :--- |
+| **Chaînes (`str`) et f-strings** | Construire des URL (`f"{base}/page-{n}.html"`), nettoyer du texte (`.strip()`, `.replace()`) |
+| **Listes (`list`) et dictionnaires (`dict`)** | Envoyer des `headers`, lire un JSON, stocker les données extraites avant export |
+| **Conditions (`if`, `is not None`)** | Vérifier qu'une balise optionnelle existe avant de lire son contenu |
+| **Boucles (`for`, `while`)** | Parcourir les lignes d'un tableau HTML ou suivre une pagination page par page |
+| **Fonctions (`def`), `try / except`, `with`** | Convertir un nombre, gérer une erreur réseau, ouvrir une session ou un fichier |
+| **Bibliothèque standard (`pathlib`, `csv`)** | Sauvegarder localement les pages collectées et exporter le résultat en CSV |
+
+<div class="note"><strong>Fil conducteur :</strong> 1. Envoyer une requête (<code>GET</code>) → 2. Cibler les données dans le HTML (sélecteurs CSS) → 3. Nettoyer et exporter avec les fondamentaux Python.</div>
+
+<div class="doc-footer">Rappel : <a href="https://docs.python.org/fr/3/tutorial/index.html">Tutoriel officiel Python</a> · <a href="https://docs.python.org/fr/3/library/index.html">Bibliothèque standard Python</a></div>
 
 ---
 
@@ -241,45 +402,10 @@ uv run --no-project --with playwright --with beautifulsoup4 python script_pw.py
 
 ---
 
-<!-- _class: split compact -->
-
 ## Les deux sites supports : cours et travaux pratiques
 
-<div>
-
-### 1. Support de cours : `https://eco-indicators.netlify.app`
-Construit à partir de `indicators.csv` (**167 économies**, 24 indicateurs, sources dans `sites/econ-indicators/`).
-- **Statique (`requests` + `BeautifulSoup`)** : synthèse par région (`/`), catalogue paginé sur 9 pages (`/pays/page-1.html`…`page-9.html`), API JSON (`/api/indicators.json`, `/api/regions.json`).
-- **Dynamique (`Playwright`)** : fiche pays unique `/pays/detail?slug=...` construite en JS, `/explorateur.html` (tableau JS, *« Charger plus »*, filtres, modale) et `/comparateur.html` (onglets + indice calculé côté client).
-
-</div>
-
-<div>
-
-### 2. Support des TP : `https://fc26players.netlify.app`
-Construit à partir du jeu de données Kaggle **FC 26** (**500 joueurs**, sources dans `sites/fc26-players/`).
-- **Statique (`requests` + `BeautifulSoup`)** : 500 joueurs sur 10 pages HTML (`/joueurs/page-1.html`…`page-10`), API `/api/top500.json` et `/api/leagues.json`.
-- **Dynamique (`Playwright`)** : fiche joueur unique `/joueur/detail?id=...` (JS), `/scout.html` (500 joueurs en JS, filtres, modale) et `/duel.html` (comparateur sur les 500 joueurs + Top 10 pépites U21).
-
-<div class="note"><strong>Mode hors-ligne (optionnel) :</strong> <code>python3 sites/fc26-players/build.py &amp;&amp; python3 -m http.server 8002 --directory sites/fc26-players/dist</code></div>
-
-</div>
-
----
-
-<!-- _class: compact -->
-
-## Cartographie des scénarios de scraping
-
-| Scénario présent sur les deux sites | Exemple cours (`eco-indicators.netlify.app`) | Application TP (`fc26players.netlify.app`) | Outil adapté |
-| :--- | :--- | :--- | :--- |
-| Métadonnées et règles d'accès | `/robots.txt`, `/sitemap.xml` | `/robots.txt`, `/sitemap.xml` | `requests` |
-| Données structurées JSON | `/api/regions.json`, `/api/indicators.json` | `/api/leagues.json`, `/api/top500.json` | `requests` + `.json()` |
-| Tableau HTML avec balises imbriquées & optionnelles | `/pays/page-1.html` (`.valeur-pib`, `.alerte-inflation`) | `/joueurs/page-1.html` (`em.note-ovr`, `.badge-pepite`) | `requests` + `BeautifulSoup` |
-| Pagination par liens HTML | 9 pages (`167` pays) | 10 pages (`500` joueurs) | `Session` + `BeautifulSoup` |
-| Fiche détaillée construite en JS depuis le JSON embarqué | `/pays/detail?slug=france` | `/joueur/detail?id=231747` | `Playwright` |
-| Conteneur vide rempli par `fetch()` JS + « Charger plus » | `/explorateur.html` (15 → 167 pays) | `/scout.html` (20 → 500 joueurs) | `Playwright` |
-| Filtres, onglets, modales et **calculs client absents du JSON** | `/comparateur.html` (Indice synthétique) | `/duel.html` (Duel & Top 10 Pépites U21) | `Playwright` |
+- **Cours** : [https://eco-indicators.netlify.app](https://eco-indicators.netlify.app)
+- **Travaux pratiques** : [https://fc26players.netlify.app](https://fc26players.netlify.app)
 
 ---
 
@@ -450,15 +576,12 @@ Avant toute collecte sur un site externe :
 
 ## TP 1.1 : Contrôler `robots.txt` et les codes HTTP sur `fc26players.netlify.app`
 
-Écrivez un script qui interroge `/robots.txt`, `/` et `/inexistant` sur `https://fc26players.netlify.app` (`timeout=10`) et affiche pour chaque chemin : le `status_code`, l'en-tête `Content-Type`, et `"OK"` ou `"HTTPError (<code>)"` selon `raise_for_status()`.
+Écrivez un script qui interroge `/robots.txt`, `/` et `/inexistant` sur `https://fc26players.netlify.app` (`timeout=10`). Pour chaque chemin, affichez le `status_code`, l'en-tête `Content-Type` et vérifiez le comportement de `raise_for_status()` dans un bloc `try / except requests.HTTPError`.
 
-**Résultat attendu**
-
-```text
-/robots.txt    -> 200 | text/plain; charset=UTF-8 | OK
-/              -> 200 | text/html; charset=UTF-8 | OK
-/inexistant    -> 404 | text/html; charset=utf-8 | HTTPError (404)
-```
+**Ce que vous devez observer**
+- `/robots.txt` : code `200`, `text/plain`, aucune erreur.
+- `/` : code `200`, `text/html`, aucune erreur.
+- `/inexistant` : code `404`, `raise_for_status()` déclenche bien une `HTTPError`.
 
 ---
 
@@ -468,14 +591,11 @@ Avant toute collecte sur un site externe :
 
 1. Envoyez une requête `GET` vers `https://fc26players.netlify.app/joueurs/page-1.html` (`timeout=10`) avec un en-tête `User-Agent: FC26TP/1.0`.
 2. Vérifiez le statut avec `raise_for_status()`.
-3. Enregistrez `reponse.content` dans `donnees/velocite_france/exports/fc26_page1.html` grâce à `write_bytes()` et affichez la taille en octets.
+3. Enregistrez `r.content` dans `fc26_page1.html` grâce à `write_bytes()`, puis affichez le code HTTP et la taille en octets (`len(r.content)`).
 
-**Résultat attendu**
-
-```text
-Code HTTP : 200 | Taille : 35330 octets
-Fichier sauvegardé : donnees/velocite_france/exports/fc26_page1.html
-```
+**Ce que vous devez observer**
+- Code HTTP `200` et une taille autour de `35 330` octets.
+- Le fichier `fc26_page1.html` est bien créé dans votre dossier courant et s'ouvre avec du code HTML lisible.
 
 ---
 
@@ -484,17 +604,12 @@ Fichier sauvegardé : donnees/velocite_france/exports/fc26_page1.html
 ## TP 1.3 : Consommer l'API JSON `/api/leagues.json`
 
 1. Interrogez `https://fc26players.netlify.app/api/leagues.json` avec `requests.get()` et décodez le résultat avec `.json()`.
-2. Affichez le nombre total de ligues représentées dans le Top 500 (`count`).
-3. Affichez les **3 premières ligues** avec leur nom (`league_name`), leur nombre de joueurs (`nb_joueurs`) et leur note moyenne (`note_moyenne`).
+2. Affichez le nombre total de ligues représentées (`count`).
+3. Parcourez les **3 premières ligues** (`leagues[:3]`) et affichez leur nom (`league_name`), leur nombre de joueurs (`nb_joueurs`) et leur note moyenne (`note_moyenne`).
 
-**Résultat attendu**
-
-```text
-Ligues représentées : 15
-1. Premier League — 140 joueurs (moy. 82.71)
-2. La Liga — 88 joueurs (moy. 83.18)
-3. Serie A — 82 joueurs (moy. 82.41)
-```
+**Ce que vous devez observer**
+- `15` ligues au total dans le Top 500.
+- En tête : **Premier League** (`140` joueurs, moy. `82.71`), **La Liga** (`88`, moy. `83.18`) et **Serie A** (`82`, moy. `82.41`).
 
 ---
 
@@ -630,19 +745,15 @@ print(nettoyer_nombre_fr("116 965,6 $"))  # 116965.6
 
 ## TP 2.1 : Inspecter le tableau HTML de `/joueurs/page-1.html`
 
-À partir du fichier sauvegardé au TP 1.2 (`donnees/velocite_france/exports/fc26_page1.html`) :
+À partir du fichier sauvegardé au TP 1.2 (`fc26_page1.html`) :
 1. Analysez le HTML avec `BeautifulSoup(..., "html.parser")` et affichez le titre `<title>`.
 2. Sélectionnez toutes les lignes `tr.ligne-joueur` et affichez leur nombre.
-3. Sur la **première ligne**, extrayez le nom (`a.lien-joueur`), les postes (`.postes`), le club (`data-club`), la ligue (`data-ligue`), la note (`em.note-ovr`) et l'URL absolue de la fiche (`urljoin("https://fc26players.netlify.app/", href)`).
+3. Sur la **première ligne**, extrayez et affichez le nom (`a.lien-joueur`), les postes (`.postes`), le club (`data-club`), la ligue (`data-ligue`), la note (`em.note-ovr`) et l'URL complète de la fiche (`urljoin("https://fc26players.netlify.app/", href)`).
 
-**Résultat attendu**
-
-```text
-Titre : Classement — Page 1 | FC26 Scouting
-Joueurs sur la page 1 : 50
-1er : K. Mbappé (ST, LW, LM) | Real Madrid (La Liga) | OVR 91
-URL : https://fc26players.netlify.app/joueur/detail?id=231747
-```
+**Ce que vous devez observer**
+- Titre : `Classement — Page 1 | FC26 Scouting` et `50` lignes de joueurs sur la page.
+- 1er joueur : **K. Mbappé** (`ST, LW, LM`), **Real Madrid** (`La Liga`), note `91`.
+- URL reconstituée : `https://fc26players.netlify.app/joueur/detail?id=231747`.
 
 ---
 
@@ -654,14 +765,11 @@ Dans chaque ligne `tr.ligne-joueur`, la cellule note contient `<em class="note-o
 
 1. Écrivez `convertir_valeur_eur(texte)` qui renvoie un `int` en euros (`€173.5M` → `173500000`, `€850K` → `850000`, `N/D` → `None`).
 2. Extrayez les 50 joueurs de la page 1 en ciblant `em.note-ovr` et `.valeur-eur`.
-3. Affichez le Top 3 `(nom, ovr, valeur_eur)`, ainsi que la valeur moyenne et l'âge moyen de la page 1.
+3. Affichez les 3 premiers joueurs (nom, note globale, valeur en euros), ainsi que la valeur moyenne et l'âge moyen de la page 1.
 
-**Résultat attendu**
-
-```text
-Top 3 : [('K. Mbappé', 91, 173500000), ('M. Salah', 91, 82000000), ('J. Bellingham', 90, 174500000)]
-Valeur moyenne (page 1) : 94220000 EUR | Âge moyen : 27.22 ans
-```
+**Ce que vous devez observer**
+- Top 3 : **K. Mbappé** (`91`, `173 500 000`), **M. Salah** (`91`, `82 000 000`), **J. Bellingham** (`90`, `174 500 000`).
+- Sur la page 1 : valeur moyenne d'environ `94 220 000` € et âge moyen d'environ `27.22` ans.
 
 ---
 
@@ -671,15 +779,12 @@ Valeur moyenne (page 1) : 94220000 EUR | Âge moyen : 27.22 ans
 
 Le badge `<span class="badge-pepite">Pépite</span>` n'est présent que pour les joueurs âgés de `<= 21` ans ayant un potentiel `>= 87`.
 
-1. Sur les 50 joueurs de la page 1, détectez la présence de `.badge-pepite` (`select_one(".badge-pepite") is not None`) et affichez le(s) joueur(s) concerné(s).
-2. Exportez les 50 joueurs de la page 1 dans `donnees/velocite_france/exports/fc26_page1.csv` (séparateur `;`, colonnes `id;nom;club;ligue;age;ovr;valeur_eur;pepite`).
+1. Sur les 50 joueurs de la page 1, détectez la présence de `.badge-pepite` (`select_one(".badge-pepite") is not None`) et affichez les joueurs concernés.
+2. Exportez les 50 joueurs de la page 1 dans `fc26_page1.csv` (séparateur `;`, colonnes `id;nom;club;ligue;age;ovr;valeur_eur;pepite`).
 
-**Résultat attendu**
-
-```text
-Pépites détectées sur la page 1 (1) : ['Lamine Yamal']
-Export CSV créé : 50 lignes de données (+ 1 en-tête)
-```
+**Ce que vous devez observer**
+- Une seule pépite sur la page 1 : **Lamine Yamal**.
+- Le fichier `fc26_page1.csv` est créé avec `50` lignes de joueurs (plus la ligne d'en-tête).
 
 ---
 
@@ -807,15 +912,13 @@ print("Pays en alerte inflation (>= 10 %) :", len(alertes))  # 11
 
 ## TP 3.1 : Collecter les 10 pages des 500 joueurs FC 26 avec `Session`
 
-1. Créez le dossier `donnees/velocite_france/exports/captures_fc26/`.
+1. Créez le dossier `captures_fc26/`.
 2. Avec `requests.Session()` et `time.sleep(0.1)`, parcourez automatiquement `https://fc26players.netlify.app/joueurs/page-1.html` en suivant le lien `a.suivant` (`urljoin`) jusqu'à la dernière page (borne `max_pages = 15`).
 3. Enregistrez chaque page sous `page-01.html` … `page-10.html` et affichez le nombre de fichiers sauvegardés.
 
-**Résultat attendu**
-
-```text
-Pages collectées : 10 (de page-01.html à page-10.html)
-```
+**Ce que vous devez observer**
+- Exactement `10` fichiers collectés (`page-01.html` à `page-10.html`).
+- La boucle s'arrête d'elle-même dès que `a.suivant` disparaît (sans atteindre `max_pages = 15`).
 
 ---
 
@@ -823,19 +926,16 @@ Pages collectées : 10 (de page-01.html à page-10.html)
 
 ## TP 3.2 : Analyser hors-ligne les 500 joueurs sauvegardés
 
-Sans effectuer aucune nouvelle requête HTTP, lisez les 10 fichiers dans `exports/captures_fc26/` avec `BeautifulSoup` :
+Sans effectuer aucune nouvelle requête HTTP, lisez les 10 fichiers dans `captures_fc26/` avec `BeautifulSoup` :
 1. Extrayez tous les joueurs (`id`, `nom`, `club`, `ligue`, `nation`, `age`, `ovr`, `valeur_eur`, `pepite`).
 2. Comptez le nombre total de joueurs et de pépites (`.badge-pepite`).
-3. Calculez le **Top 5 des ligues**, le **Top 3 des clubs** et le **Top 3 des nationalités** sur les 500 joueurs (tri décroissant puis ordre alphabétique).
+3. Affichez le **Top 5 des ligues**, le **Top 3 des clubs** et le **Top 3 des nationalités** sur les 500 joueurs.
 
-**Résultat attendu**
-
-```text
-Total joueurs : 500 | Pépites : 15
-Top 5 ligues  : [('Premier League', 140), ('La Liga', 88), ('Serie A', 82), ('Bundesliga', 60), ('Pro League', 38)]
-Top 3 clubs   : [('Real Madrid', 20), ('Arsenal', 19), ('FC Barcelona', 18)]
-Top 3 nations : [('Spain', 63), ('Brazil', 47), ('France', 46)]
-```
+**Ce que vous devez observer**
+- `500` joueurs au total, dont `15` pépites.
+- **Top 5 ligues** : `Premier League` (`140`), `La Liga` (`88`), `Serie A` (`82`), `Bundesliga` (`60`), `Pro League` (`38`).
+- **Top 3 clubs** : `Real Madrid` (`20`), `Arsenal` (`19`), `FC Barcelona` (`18`).
+- **Top 3 nations** : `Spain` (`63`), `Brazil` (`47`), `France` (`46`).
 
 ---
 
@@ -844,15 +944,12 @@ Top 3 nations : [('Spain', 63), ('Brazil', 47), ('France', 46)]
 ## TP 3.3 : Consolider et exporter les 500 joueurs en CSV
 
 À partir des 500 joueurs extraits hors-ligne au TP 3.2 :
-1. Exportez la liste complète dans `donnees/velocite_france/exports/fc26_500_joueurs.csv` (UTF-8, séparateur `;`, colonnes `id;nom;club;ligue;nation;age;ovr;valeur_eur;pepite`).
-2. Vérifiez que le nombre de joueurs par ligue obtenu depuis le HTML paginé correspond exactement aux effectifs du fichier `/api/leagues.json` consulté au TP 1.3 (`Premier League: 140`, `La Liga: 88`, `Serie A: 82`).
+1. Exportez la liste complète dans `fc26_500_joueurs.csv` (UTF-8, séparateur `;`, colonnes `id;nom;club;ligue;nation;age;ovr;valeur_eur;pepite`).
+2. Comparez vos effectifs par ligue (issus du HTML paginé) avec ceux de `/api/leagues.json` (TP 1.3) et affichez le résultat de la comparaison (`==`).
 
-**Résultat attendu**
-
-```text
-Fichier généré : donnees/velocite_france/exports/fc26_500_joueurs.csv (500 lignes de données)
-Cohérence HTML / JSON : True
-```
+**Ce que vous devez observer**
+- Le fichier `fc26_500_joueurs.csv` contient `500` lignes de joueurs.
+- La comparaison entre les effectifs extraits du HTML et ceux de l'API JSON renvoie `True`.
 
 ---
 
@@ -970,12 +1067,9 @@ Navigateur (Chromium / Firefox / WebKit)
    - le nombre de `.ligne-scout` sur `/scout.html` et de `td[data-stat]` sur `/joueur/detail?id=231747` ;
    - les scripts applicatifs chargés sur chaque page (`script[src^="/assets/"]`).
 
-**Résultat attendu**
-
-```text
-/scout.html              -> 200 | .ligne-scout : 0 | scripts : ['/assets/scout.js']
-/joueur/detail?id=231747 -> 200 | td[data-stat] : 0 | scripts : ['/assets/joueur-detail.js']
-```
+**Ce que vous devez observer**
+- Les deux pages répondent `200`, mais le HTML brut contient **`0`** ligne `.ligne-scout` et **`0`** cellule `td[data-stat]`.
+- Les scripts chargés sont `/assets/scout.js` et `/assets/joueur-detail.js` : ce sont eux qui remplissent la page dans le navigateur.
 
 ---
 
@@ -983,17 +1077,13 @@ Navigateur (Chromium / Firefox / WebKit)
 
 ## TP 4.2 : Investiguer `/assets/scout.js` et l'API `/api/top500.json`
 
-1. Téléchargez `https://fc26players.netlify.app/assets/scout.js` avec `requests.get()` et vérifiez qu'il appelle `fetch("/api/top500.json")`.
+1. Téléchargez `https://fc26players.netlify.app/assets/scout.js` avec `requests.get()` et vérifiez s'il contient `fetch("/api/top500.json")`.
 2. Interrogez directement `https://fc26players.netlify.app/api/top500.json` avec `.json()`, puis affichez le nombre de joueurs et le 500e joueur de la liste.
-3. En inspectant `https://fc26players.netlify.app/assets/duel.js`, expliquez en une phrase pourquoi le *Score pépite U21* de `/duel.html` n'est pas directement présent dans `/api/top500.json`.
+3. Ouvrez ou téléchargez `https://fc26players.netlify.app/assets/duel.js` et repérez comment est obtenu le *Score pépite U21* affiché sur `/duel.html`.
 
-**Résultat attendu**
-
-```text
-Appel fetch('/api/top500.json') détecté : True
-Joueurs dans l'API : 500
-Score pépite U21 : calculé uniquement en JavaScript dans duel.js après clic sur #btn-pepites
-```
+**Ce que vous devez observer**
+- L'appel `fetch("/api/top500.json")` est bien présent dans `scout.js` (`True`), et l'API renvoie directement les `500` joueurs.
+- Dans `duel.js`, le *Score pépite U21* n'existe pas dans le JSON : il est calculé uniquement en JavaScript après clic sur `#btn-pepites`.
 
 ---
 
@@ -1159,15 +1249,12 @@ Rappel : au TP 4.1, `requests` trouvait `0` ligne `.ligne-scout`.
 1. Ouvre `https://fc26players.netlify.app/scout.html` dans Chromium.
 2. Attend la visibilité de `tr.ligne-scout` (`first.wait_for(state="visible", timeout=10_000)`).
 3. Affiche le nombre de lignes visibles (`count()`), le texte de `#compteur-joueurs`, le 1er et le 20e joueur affiché.
-4. Sauvegarde `page.content()` dans `donnees/velocite_france/exports/fc26_scout_rendu.html` et une capture dans `exports/fc26_scout.png`.
+4. Sauvegarde `page.content()` dans `fc26_scout_rendu.html` et une capture dans `fc26_scout.png`.
 
-**Résultat attendu**
-
-```text
-Lignes .ligne-scout visibles : 20
-Compteur : 20 joueur(s) affiché(s) sur 500
-1er : K. Mbappé | 20e : Raphinha
-```
+**Ce que vous devez observer**
+- `20` lignes `.ligne-scout` visibles (contre `0` avec `requests`) et le compteur `20 joueur(s) affiché(s) sur 500`.
+- 1er joueur : **K. Mbappé** ; 20e joueur : **Raphinha**.
+- Les fichiers `fc26_scout_rendu.html` et `fc26_scout.png` sont créés dans votre dossier courant.
 
 ---
 
@@ -1175,15 +1262,12 @@ Compteur : 20 joueur(s) affiché(s) sur 500
 
 ## TP 5.2 : Lire une fiche dynamique `/joueur/detail?id=231747` et analyser le DOM hors-ligne
 
-1. Avec Playwright, ouvrez `https://fc26players.netlify.app/joueur/detail?id=231747`, attendez `td[data-stat="pace"]` (`wait_for(state="visible")`) et extrayez la vitesse (`pace`), le tir (`shooting`), la clause libératoire (`td[data-champ="clause"]`) et le nombre de styles de jeu (`ul.traits li`).
-2. Sans relancer de navigateur, lisez `exports/fc26_scout_rendu.html` (TP 5.1) avec `BeautifulSoup` pour calculer la note minimale, maximale et moyenne des 20 joueurs rendus.
+1. Avec Playwright, ouvrez `https://fc26players.netlify.app/joueur/detail?id=231747`, attendez `td[data-stat="pace"]` (`wait_for(state="visible")`) et affichez la vitesse (`pace`), le tir (`shooting`), la clause libératoire (`td[data-champ="clause"]`) et le nombre de styles de jeu (`ul.traits li`).
+2. Sans relancer de navigateur, lisez `fc26_scout_rendu.html` (TP 5.1) avec `BeautifulSoup` pour afficher la note minimale, maximale et moyenne des 20 joueurs rendus.
 
-**Résultat attendu**
-
-```text
-Fiche dynamique K. Mbappé : PAC 97 | SHO 90 | Clause : 368 700 000 € | 7 styles de jeu
-Scout hors-ligne (20 joueurs) : Note min 89 | Note max 91 | Moyenne 89.45
-```
+**Ce que vous devez observer**
+- Fiche de **K. Mbappé** : vitesse `97`, tir `90`, clause `368 700 000 €`, `7` styles de jeu.
+- Analyse hors-ligne des 20 joueurs : note min `89`, max `91`, moyenne `89.45`.
 
 ---
 
@@ -1321,19 +1405,13 @@ uv run --no-project --with playwright python -m playwright codegen \
 ## TP 6.1 : Charger plus de joueurs et filtrer `/scout.html`
 
 Sur `https://fc26players.netlify.app/scout.html` (après attente de `tr.ligne-scout`) :
-1. Cliquez une fois sur `#btn-charger-plus` et vérifiez que le tableau passe de `20` à `40` lignes.
+1. Cliquez une fois sur `#btn-charger-plus` et affichez le nouveau nombre de lignes visibles.
 2. Filtrez ensuite avec `page.get_by_label("Ligue").select_option("Ligue 1")` puis `page.get_by_label("Âge maximum").fill("21")`.
-3. Affichez les joueurs affichés (nom, club, âge et note globale).
+3. Affichez les joueurs restants (nom, club, âge et note globale).
 
-**Résultat attendu**
-
-```text
-Après 1 clic Charger plus : 40 lignes visibles
-Filtre Ligue 1 & âge <= 21 (3 joueurs) :
-- D. Doué (Paris Saint-Germain, 20 ans, OVR 85)
-- João Neves (Paris Saint-Germain, 20 ans, OVR 85)
-- W. Zaïre-Emery (Paris Saint-Germain, 19 ans, OVR 80)
-```
+**Ce que vous devez observer**
+- Après un clic sur *Charger plus*, le tableau passe de `20` à `40` lignes.
+- Après filtrage (`Ligue 1` et âge `<= 21`), il reste `3` joueurs du **Paris Saint-Germain** : **D. Doué** (20 ans, `85`), **João Neves** (20 ans, `85`) et **W. Zaïre-Emery** (19 ans, `80`).
 
 ---
 
@@ -1345,9 +1423,9 @@ Sur `https://fc26players.netlify.app/duel.html` :
 1. Sélectionnez `K. Mbappé` (`"231747"`) dans `get_by_label("Joueur A")` et `Lamine Yamal` (`"277643"`) dans `get_by_label("Joueur B")`.
 2. Cliquez sur `get_by_role("button", name="Comparer les deux joueurs")`.
 3. Cliquez sur l'onglet `get_by_role("tab", name="Statistiques terrain")`.
-4. Extrayez les 4 premières lignes (`pace`, `shooting`, `passing`, `dribbling`) du `#tableau-duel` (valeurs A, B et écart).
+4. Extrayez et affichez simplement les 4 premières lignes (`pace`, `shooting`, `passing`, `dribbling`) du `#tableau-duel`.
 
-**Résultat attendu**
+**Ce que vous devez observer**
 
 | Critère | K. Mbappé | Lamine Yamal | Écart (A - B) |
 | :--- | ---: | ---: | ---: |
@@ -1366,9 +1444,9 @@ Sur `https://fc26players.netlify.app/duel.html`, le classement *Top 10 Pépites 
 
 1. Cliquez sur `page.locator("#btn-pepites")` et attendez `#table-pepites tbody tr`.
 2. Extrayez les 10 lignes (`rang`, `nom`, `club`, `age`, `progression`, `score_pepite`).
-3. Enregistrez les 10 lignes dans `donnees/velocite_france/exports/fc26_top10_pepites.csv` (séparateur `;`) et affichez le Top 5.
+3. Enregistrez les 10 lignes dans `fc26_top10_pepites.csv` (séparateur `;`) et affichez simplement les 5 premières lignes.
 
-**Résultat attendu (Top 5)**
+**Ce que vous devez observer (Top 5)**
 
 | Rang | Joueur | Club | Âge | OVR → POT | Score pépite |
 | :---: | :--- | :--- | ---: | :---: | ---: |

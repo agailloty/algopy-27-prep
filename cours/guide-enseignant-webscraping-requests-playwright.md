@@ -1,57 +1,50 @@
 # Guide de l'enseignant — Web scraping avec Python (`requests`, `BeautifulSoup`, `Playwright`)
 
-Ce document accompagne le diaporama [webscraping-requests-playwright.md](./webscraping-requests-playwright.md). Il rassemble :
+Ce document accompagne le diaporama [webscraping-requests-playwright.md](./webscraping-requests-playwright.md). Il détaille :
 
-- la procédure de lancement du serveur local **CycleMarché** ;
-- des repères d'animation et les erreurs fréquentes par module ;
-- **les corrigés Python complets de tous les travaux pratiques** (Modules 1 à 6).
+- le déploiement Netlify et le lancement local des deux sites (**EconIndicators** pour le cours, **FC26 Scouting** pour les TP) ;
+- les repères d'animation par module ;
+- **les corrigés Python complets et vérifiés de tous les travaux pratiques** (Modules 1 à 6).
 
 ---
 
 ## Préparation de la séance
 
-### 1. Lancer le serveur local CycleMarché
+### 1. Sites web du cours et des TP
 
-Ouvrez un terminal à la racine du dépôt et lancez :
+| Rôle | Base directory Netlify | Build (`netlify.toml`) | Lancement local |
+| :--- | :--- | :--- | :--- |
+| **Exemples de cours** (`indicators.csv`, 167 pays) | `sites/econ-indicators` | `python3 build.py` → `dist/` | `python3 sites/econ-indicators/build.py && python3 -m http.server 8001 --directory sites/econ-indicators/dist` |
+| **Travaux pratiques** (Kaggle FC 26, 500 joueurs) | `sites/fc26-players` | `python3 build.py` → `dist/` | `python3 sites/fc26-players/build.py && python3 -m http.server 8002 --directory sites/fc26-players/dist` |
+
+Tous les corrigés ci-dessous pointent vers `http://127.0.0.1:8002` (modifiable en une constante `BASE_URL` si vous hébergez également le site FC 26 sur Netlify).
+
+### 2. Commandes `uv`
 
 ```bash
-python3 donnees/cyclemarche_site/lancer_serveur.py
+# Modules 1 à 4
+uv run --no-project --with requests --with beautifulsoup4 python mon_script.py
+
+# Modules 5 et 6
+uv run --no-project --with playwright python -m playwright install chromium
+uv run --no-project --with playwright --with beautifulsoup4 python mon_script_pw.py
 ```
-
-Le site est accessible sur `http://127.0.0.1:8765` (aucune dépendance externe, 100 % hors-ligne). Si besoin de régénérer les pages statiques :
-
-```bash
-python3 donnees/cyclemarche_site/generer_site.py
-```
-
-### 2. Exécuter les scripts avec `uv`
-
-- **Modules 1 à 4 (`requests` + `beautifulsoup4`)** :
-  ```bash
-  uv run --no-project --with requests --with beautifulsoup4 python mon_script.py
-  ```
-- **Modules 5 et 6 (`playwright` + `beautifulsoup4`)** :
-  ```bash
-  uv run --no-project --with playwright python -m playwright install chromium
-  uv run --no-project --with playwright --with beautifulsoup4 python mon_script_pw.py
-  ```
 
 ---
 
 ## Module 1 : Protocole HTTP et bibliothèque `requests`
 
 ### Repères d'animation
-- Montrez le terminal du serveur local en parallèle : chaque appel `requests.get()` affiche une ligne de log (`GET /catalogue.html 200`, `GET /page-inexistante 404`, `GET /export-partenaire 403`). Cela rend le protocole HTTP immédiatement concret.
-- Insistez sur la différence entre `reponse.content` (octets bruts pour `write_bytes` et `BeautifulSoup`) et `reponse.json()` (dictionnaire Python natif).
+- Montrez d'abord en direct `https://econ-indicators.netlify.app/pays/page-1.html` et `https://econ-indicators.netlify.app/api/regions.json` dans un navigateur, puis faites observer le terminal du serveur local `8002` pendant le TP 1.1.
 
-### Corrigé TP 1.1 : Contrôler les statuts HTTP et `robots.txt`
+### Corrigé TP 1.1 : Contrôler `robots.txt` et les codes HTTP sur FC26 Scouting
 
 ```python
 import requests
 
-base_url = "http://127.0.0.1:8765"
+base_url = "http://127.0.0.1:8002"
 
-for chemin in ["/robots.txt", "/", "/page-inexistante"]:
+for chemin in ["/robots.txt", "/", "/inexistant"]:
     r = requests.get(f"{base_url}{chemin}", timeout=5)
     ct = r.headers.get("Content-Type", "")
     try:
@@ -59,55 +52,41 @@ for chemin in ["/robots.txt", "/", "/page-inexistante"]:
         etat = "OK"
     except requests.HTTPError:
         etat = f"HTTPError ({r.status_code})"
-    print(f"{chemin:18s} -> {r.status_code} | {ct} | {etat}")
+    print(f"{chemin:14s} -> {r.status_code} | {ct} | {etat}")
 ```
 
-### Corrigé TP 1.2 : Sauvegarder le HTML brut de `/catalogue.html`
+### Corrigé TP 1.2 : Sauvegarder la page 1 du classement FC 26
 
 ```python
 from pathlib import Path
 import requests
 
-r = requests.get("http://127.0.0.1:8765/catalogue.html", timeout=5)
-r.raise_for_status()
-
-sortie = Path("donnees/velocite_france/exports/catalogue_p1.html")
-sortie.write_bytes(r.content)
-
-print(f"Code HTTP : {r.status_code} | Type : {r.headers.get('Content-Type')} | Taille : {len(r.content)} octets")
-print(f"Fichier enregistré : {sortie}")
-```
-
-### Corrigé TP 1.3 : Interroger l'API JSON avec `params`
-
-```python
-import requests
-
 r = requests.get(
-    "http://127.0.0.1:8765/api/produits",
-    params={"categorie": "VAE", "en_stock": "oui"},
+    "http://127.0.0.1:8002/joueurs/page-1.html",
+    headers={"User-Agent": "FC26TP/1.0"},
     timeout=5,
 )
 r.raise_for_status()
-donnees = r.json()
 
-print("URL :", r.url)
-print("Total VAE en stock :", donnees["total"])
-print("Modèles :", [p["nom"] for p in donnees["produits"]])
+sortie = Path("donnees/velocite_france/exports/fc26_page1.html")
+sortie.write_bytes(r.content)
+
+print(f"Code HTTP : {r.status_code} | Taille : {len(r.content)} octets")
+print(f"Fichier sauvegardé : {sortie}")
 ```
 
-### Corrigé TP 1.4 : Observer un code `403` et envoyer un en-tête `headers`
+### Corrigé TP 1.3 : Consommer l'API JSON `/api/leagues.json`
 
 ```python
 import requests
 
-url = "http://127.0.0.1:8765/export-partenaire"
+r = requests.get("http://127.0.0.1:8002/api/leagues.json", timeout=5)
+r.raise_for_status()
+data = r.json()
 
-r_refus = requests.get(url, timeout=5)
-print("Sans en-tête :", r_refus.status_code, "->", r_refus.json())
-
-r_ok = requests.get(url, headers={"X-Partenaire": "velocite"}, timeout=5)
-print("Avec en-tête :", r_ok.status_code, "->", r_ok.json())
+print("Ligues représentées :", data["count"])
+for rang, ligue in enumerate(data["leagues"][:3], start=1):
+    print(f"{rang}. {ligue['league_name']} — {ligue['nb_joueurs']} joueurs (moy. {ligue['note_moyenne']:.2f})")
 ```
 
 ---
@@ -115,278 +94,223 @@ print("Avec en-tête :", r_ok.status_code, "->", r_ok.json())
 ## Module 2 : HTML, sélecteurs CSS et `BeautifulSoup`
 
 ### Repères d'animation
-- Faites ouvrir `http://127.0.0.1:8765/catalogue.html` dans le navigateur avec `F12` (Inspecter) pour montrer `.prix-barre`, `.prix-actuel` et `.badge-promo` avant de lancer le TP 2.2.
-- **Erreur fréquente :** oublier de tester `if note_el is not None:` sur `Casque Urbain LED` au TP 2.3 (`AttributeError: 'NoneType' object has no attribute 'get_text'`).
+- Insistez sur le parallèle entre `.valeur-pib` / `.badge-revenu` (dans le cours EconIndicators) et `em.note-ovr` / `.badge-pot` / `.badge-pepite` (dans les TP FC 26).
 
-### Corrigé TP 2.1 : Inspecter le DOM de `/catalogue.html`
+### Corrigé TP 2.1 : Inspecter le tableau HTML de `/joueurs/page-1.html`
 
 ```python
 from pathlib import Path
 from urllib.parse import urljoin
 from bs4 import BeautifulSoup
 
-html = Path("donnees/velocite_france/exports/catalogue_p1.html").read_bytes()
+html = Path("donnees/velocite_france/exports/fc26_page1.html").read_bytes()
 soup = BeautifulSoup(html, "html.parser")
-fiches = soup.select("article.produit")
+lignes = soup.select("tr.ligne-joueur")
 
-f0 = fiches[0]
-lien = f0.select_one("h2 a")
-marque = f0.select_one(".marque").get_text(strip=True)
+j0 = lignes[0]
+lien = j0.select_one("a.lien-joueur")
+postes = j0.select_one(".postes").get_text(strip=True)
+ovr = j0.select_one("em.note-ovr").get_text(strip=True)
 
 print("Titre :", soup.title.get_text(strip=True))
-print("Fiches trouvées :", len(fiches))
-print(f"1re fiche : {lien.get_text(strip=True)} | {marque} | {f0.get('data-sku')} | {f0.get('data-categorie')}")
-print("URL fiche :", urljoin("http://127.0.0.1:8765/", lien["href"]))
+print("Joueurs sur la page 1 :", len(lignes))
+print(f"1er : {lien.get_text(strip=True)} ({postes}) | {j0.get('data-club')} ({j0.get('data-ligue')}) | OVR {ovr}")
+print("URL :", urljoin("http://127.0.0.1:8002/", lien["href"]))
 ```
 
-### Corrigé TP 2.2 : Extraire et convertir les prix actuels
+### Corrigé TP 2.2 : Isoler la note globale et convertir la valeur marchande
 
 ```python
 from pathlib import Path
 from bs4 import BeautifulSoup
 
 
-def nettoyer_prix(texte):
-    """Convertit un prix formaté en français ('1 680,00 €') en float."""
-    propre = texte.replace("€", "").replace("\xa0", "").replace(" ", "").replace(",", ".").strip()
-    return float(propre)
+def convertir_valeur_eur(texte):
+    """Convertit '€173.5M' ou '€850K' en entier en euros, ou None si 'N/D'."""
+    t = texte.strip()
+    if t == "N/D":
+        return None
+    t = t.replace("€", "").strip()
+    if t.endswith("M"):
+        return int(round(float(t[:-1]) * 1_000_000))
+    if t.endswith("K"):
+        return int(round(float(t[:-1]) * 1_000))
+    return int(t)
 
 
-soup = BeautifulSoup(Path("donnees/velocite_france/exports/catalogue_p1.html").read_bytes(), "html.parser")
-for fiche in soup.select("article.produit"):
-    nom = fiche.select_one("h2 a").get_text(strip=True)
-    prix = nettoyer_prix(fiche.select_one(".prix-actuel").get_text(strip=True))
-    print(f"{nom:26s} -> {prix:.2f} EUR")
-```
-
-### Corrigé TP 2.3 : Gérer les champs optionnels
-
-```python
-from pathlib import Path
-from bs4 import BeautifulSoup
-
-soup = BeautifulSoup(Path("donnees/velocite_france/exports/catalogue_p1.html").read_bytes(), "html.parser")
-produits_p1 = []
-
-for fiche in soup.select("article.produit"):
-    promo_el = fiche.select_one(".badge-promo")
-    note_el = fiche.select_one(".note-client")
-    note = None
-    if note_el is not None:
-        note = float(note_el.get_text(strip=True).split(":")[1].split("/")[0].strip())
-
-    produits_p1.append({
-        "sku": fiche.get("data-sku"),
-        "nom": fiche.select_one("h2 a").get_text(strip=True),
-        "categorie": fiche.get("data-categorie"),
-        "prix_ttc": nettoyer_prix(fiche.select_one(".prix-actuel").get_text(strip=True)),
-        "stock": fiche.select_one(".stock").get_text(strip=True),
-        "promo": promo_el.get_text(strip=True) if promo_el is not None else None,
-        "note": note,
+soup = BeautifulSoup(Path("donnees/velocite_france/exports/fc26_page1.html").read_bytes(), "html.parser")
+joueurs_p1 = []
+for tr in soup.select("tr.ligne-joueur"):
+    joueurs_p1.append({
+        "id": tr.get("data-id"),
+        "nom": tr.select_one("a.lien-joueur").get_text(strip=True),
+        "club": tr.get("data-club"),
+        "ligue": tr.get("data-ligue"),
+        "age": int(tr.select_one(".col-age").get_text(strip=True)),
+        "ovr": int(tr.select_one("em.note-ovr").get_text(strip=True)),
+        "valeur_eur": convertir_valeur_eur(tr.select_one(".valeur-eur").get_text(strip=True)),
+        "pepite": tr.select_one(".badge-pepite") is not None,
     })
 
-nb_promos = sum(1 for p in produits_p1 if p["promo"] is not None)
-nb_notes = sum(1 for p in produits_p1 if p["note"] is not None)
-print(f"Produits en promo : {nb_promos} / {len(produits_p1)}")
-print(f"Produits notés    : {nb_notes} / {len(produits_p1)}")
-print("Notes extraites   :", [p["note"] for p in produits_p1])
+vals = [j["valeur_eur"] for j in joueurs_p1 if j["valeur_eur"] is not None]
+age_moy = round(sum(j["age"] for j in joueurs_p1) / len(joueurs_p1), 2)
+print("Top 3 :", [(j["nom"], j["ovr"], j["valeur_eur"]) for j in joueurs_p1[:3]])
+print(f"Valeur moyenne (page 1) : {round(sum(vals) / len(vals))} EUR | Âge moyen : {age_moy} ans")
 ```
 
-### Corrigé TP 2.4 : Exporter la page 1 en CSV
+### Corrigé TP 2.3 : Repérer `.badge-pepite` et exporter en CSV
 
 ```python
 import csv
 from pathlib import Path
 
-sortie = Path("donnees/velocite_france/exports/veille_page1.csv")
-with sortie.open("w", encoding="utf-8", newline="") as f:
-    ecrivain = csv.writer(f, delimiter=";")
-    ecrivain.writerow(["sku", "nom", "categorie", "prix_ttc", "stock", "promo"])
-    for p in produits_p1:
-        ecrivain.writerow([p["sku"], p["nom"], p["categorie"], f"{p['prix_ttc']:.2f}", p["stock"], p["promo"] or ""])
+pepites = [j["nom"] for j in joueurs_p1 if j["pepite"]]
+print(f"Pépites détectées sur la page 1 ({len(pepites)}) : {pepites}")
 
-print(sortie.read_text(encoding="utf-8"))
+sortie = Path("donnees/velocite_france/exports/fc26_page1.csv")
+with sortie.open("w", encoding="utf-8", newline="") as f:
+    w = csv.writer(f, delimiter=";")
+    w.writerow(["id", "nom", "club", "ligue", "age", "ovr", "valeur_eur", "pepite"])
+    for j in joueurs_p1:
+        w.writerow([j["id"], j["nom"], j["club"], j["ligue"], j["age"], j["ovr"], j["valeur_eur"] or "", j["pepite"]])
+
+print(f"Export CSV créé : {len(joueurs_p1)} lignes de données (+ 1 en-tête)")
 ```
 
 ---
 
-## Module 3 : Pagination, `requests.Session` et séparation collecte / analyse
+## Module 3 : Pagination, `requests.Session` et fiches détaillées
 
-### Repères d'animation
-- Soulignez au TP 3.1 et TP 3.2 l'intérêt de séparer la collecte et l'analyse : une fois `page-01.html` à `page-03.html` enregistrées, le TP 3.2 et le TP 3.4 ne font plus aucun appel réseau.
-- Le TP 3.4 relie directement le cours Web Scraping au cours Fondamentaux (catalogue `donnees/velocite_france/referentiel/catalogue.csv`).
-
-### Corrigé TP 3.1 : Collecter les 3 pages du catalogue avec `Session`
+### Corrigé TP 3.1 : Collecter les 10 pages des 500 joueurs FC 26
 
 ```python
 from pathlib import Path
-from urllib.parse import urljoin
-from bs4 import BeautifulSoup
-import requests
-
-captures_dir = Path("donnees/velocite_france/exports/captures_cyclemarche")
-captures_dir.mkdir(parents=True, exist_ok=True)
-
-url = "http://127.0.0.1:8765/catalogue.html"
-num = 1
-max_pages = 10
-
-with requests.Session() as session:
-    session.headers.update({"User-Agent": "VelociteVeille/1.0"})
-    while url and num <= max_pages:
-        r = session.get(url, timeout=5)
-        r.raise_for_status()
-        (captures_dir / f"page-{num:02d}.html").write_bytes(r.content)
-        soup = BeautifulSoup(r.content, "html.parser")
-        suiv = soup.select_one("a.suivant")
-        url = urljoin(url, suiv["href"]) if suiv and suiv.get("href") else None
-        num += 1
-
-fichiers = sorted(captures_dir.glob("page-*.html"))
-print(f"Pages sauvegardées ({len(fichiers)}) : {[f.name for f in fichiers]}")
-```
-
-### Corrigé TP 3.2 : Analyser hors-ligne les 3 pages sauvegardées
-
-```python
-from pathlib import Path
-from bs4 import BeautifulSoup
-
-captures_dir = Path("donnees/velocite_france/exports/captures_cyclemarche")
-tous_produits = []
-
-for f_html in sorted(captures_dir.glob("page-*.html")):
-    soup = BeautifulSoup(f_html.read_bytes(), "html.parser")
-    for fiche in soup.select("article.produit"):
-        lien = fiche.select_one("h2 a")
-        tous_produits.append({
-            "sku": fiche.get("data-sku"),
-            "nom": lien.get_text(strip=True),
-            "categorie": fiche.get("data-categorie"),
-            "prix_ttc": nettoyer_prix(fiche.select_one(".prix-actuel").get_text(strip=True)),
-            "stock": fiche.select_one(".stock").get_text(strip=True),
-            "href": lien["href"],
-        })
-
-par_cat = {}
-par_stock = {}
-for p in tous_produits:
-    par_cat[p["categorie"]] = par_cat.get(p["categorie"], 0) + 1
-    par_stock[p["stock"]] = par_stock.get(p["stock"], 0) + 1
-
-print("Total produits :", len(tous_produits))
-print("Par catégorie  :", par_cat)
-print("Disponibilité  :", par_stock)
-```
-
-### Corrigé TP 3.3 : Enrichir les 5 VAE depuis leurs fiches détaillées
-
-```python
 import time
 from urllib.parse import urljoin
 from bs4 import BeautifulSoup
 import requests
 
-vaes = [p for p in tous_produits if p["categorie"] == "VAE"]
-specs_vae = []
+captures = Path("donnees/velocite_france/exports/captures_fc26")
+captures.mkdir(parents=True, exist_ok=True)
+
+url = "http://127.0.0.1:8002/joueurs/page-1.html"
+num, max_pages = 1, 15
 
 with requests.Session() as session:
-    session.headers.update({"User-Agent": "VelociteVeille/1.0"})
-    for vae in vaes:
-        url = urljoin("http://127.0.0.1:8765/", vae["href"])
+    session.headers.update({"User-Agent": "FC26TP/1.0"})
+    while url and num <= max_pages:
         r = session.get(url, timeout=5)
         r.raise_for_status()
-        s = BeautifulSoup(r.content, "html.parser")
-        poids = float(s.select_one('td[data-spec="poids"]').get_text(strip=True).replace("kg", "").strip())
-        autonomie = int(s.select_one('td[data-spec="autonomie"]').get_text(strip=True).replace("km", "").strip())
-        specs_vae.append((vae["nom"], poids, autonomie))
+        (captures / f"page-{num:02d}.html").write_bytes(r.content)
+        soup = BeautifulSoup(r.content, "html.parser")
+        suiv = soup.select_one("a.suivant")
+        url = urljoin(url, suiv["href"]) if suiv and suiv.get("href") else None
+        num += 1
         time.sleep(0.05)
 
-for nom, poids, auto in specs_vae:
-    print(f"{nom:28s} | {poids:4.1f} kg | {auto} km")
-print("Meilleure autonomie :", max(specs_vae, key=lambda x: x[2]))
-print("Plus léger          :", min(specs_vae, key=lambda x: x[1]))
+fichiers = sorted(captures.glob("page-*.html"))
+print(f"Pages collectées : {len(fichiers)} (de {fichiers[0].name} à {fichiers[-1].name})")
 ```
 
-### Corrigé TP 3.4 : Comparer les prix CycleMarché au catalogue VéloCité France
+### Corrigé TP 3.2 : Analyser hors-ligne les 500 joueurs sauvegardés
+
+```python
+from pathlib import Path
+from bs4 import BeautifulSoup
+
+captures = Path("donnees/velocite_france/exports/captures_fc26")
+tous500 = []
+
+for f_html in sorted(captures.glob("page-*.html")):
+    soup = BeautifulSoup(f_html.read_bytes(), "html.parser")
+    for tr in soup.select("tr.ligne-joueur"):
+        lien = tr.select_one("a.lien-joueur")
+        tous500.append({
+            "id": tr.get("data-id"),
+            "nom": lien.get_text(strip=True),
+            "club": tr.get("data-club"),
+            "ligue": tr.get("data-ligue"),
+            "nation": tr.get("data-nation"),
+            "age": int(tr.select_one(".col-age").get_text(strip=True)),
+            "ovr": int(tr.select_one("em.note-ovr").get_text(strip=True)),
+            "valeur_eur": convertir_valeur_eur(tr.select_one(".valeur-eur").get_text(strip=True)),
+            "pepite": tr.select_one(".badge-pepite") is not None,
+        })
+
+par_ligue, par_club, par_nation = {}, {}, {}
+for j in tous500:
+    par_ligue[j["ligue"]] = par_ligue.get(j["ligue"], 0) + 1
+    par_club[j["club"]] = par_club.get(j["club"], 0) + 1
+    par_nation[j["nation"]] = par_nation.get(j["nation"], 0) + 1
+
+print(f"Total joueurs : {len(tous500)} | Pépites : {sum(1 for j in tous500 if j['pepite'])}")
+print("Top 5 ligues  :", sorted(par_ligue.items(), key=lambda x: (-x[1], x[0]))[:5])
+print("Top 3 clubs   :", sorted(par_club.items(), key=lambda x: (-x[1], x[0]))[:3])
+print("Top 3 nations :", sorted(par_nation.items(), key=lambda x: (-x[1], x[0]))[:3])
+```
+
+### Corrigé TP 3.3 : Consolider et exporter les 500 joueurs en CSV
 
 ```python
 import csv
 from pathlib import Path
+import requests
 
-catalogue_velocite = {}
-with Path("donnees/velocite_france/referentiel/catalogue.csv").open(encoding="utf-8", newline="") as f:
-    for row in csv.DictReader(f, delimiter=";"):
-        catalogue_velocite[row["sku"]] = round(float(row["prix_ht"]) * (1 + int(row["tva_pct"]) / 100), 2)
+sortie = Path("donnees/velocite_france/exports/fc26_500_joueurs.csv")
+with sortie.open("w", encoding="utf-8", newline="") as f:
+    w = csv.writer(f, delimiter=";")
+    w.writerow(["id", "nom", "club", "ligue", "nation", "age", "ovr", "valeur_eur", "pepite"])
+    for j in tous500:
+        w.writerow([j["id"], j["nom"], j["club"], j["ligue"], j["nation"], j["age"], j["ovr"], j["valeur_eur"] or "", j["pepite"]])
 
-ecarts = []
-for p in tous_produits:
-    sku = p["sku"]
-    if sku in catalogue_velocite:
-        prix_vel = catalogue_velocite[sku]
-        ecart = round(p["prix_ttc"] - prix_vel, 2)
-        ecarts.append((sku, p["nom"], prix_vel, p["prix_ttc"], ecart))
-
-vel_moins_cher = sum(1 for e in ecarts if e[4] > 0)
-cm_moins_cher = sum(1 for e in ecarts if e[4] < 0)
-top_vel = max(ecarts, key=lambda e: e[4])
-top_cm = min(ecarts, key=lambda e: e[4])
-
-print(f"SKU communs : {len(ecarts)} | VéloCité moins cher : {vel_moins_cher} | CycleMarché moins cher : {cm_moins_cher}")
-print(f"Plus gros avantage VéloCité    : {top_vel[0]} ({top_vel[2]:.2f} € vs {top_vel[3]:.2f} €, écart {top_vel[4]:+.2f} €)")
-print(f"Plus gros avantage CycleMarché : {top_cm[0]} ({top_cm[2]:.2f} € vs {top_cm[3]:.2f} €, écart {top_cm[4]:+.2f} €)")
+ligues_json = {l["league_name"]: l["nb_joueurs"] for l in requests.get("http://127.0.0.1:8002/api/leagues.json", timeout=5).json()["leagues"]}
+coherent = (par_ligue == ligues_json)
+print(f"Fichier généré : {sortie} ({len(tous500)} lignes de données)")
+print("Cohérence HTML / JSON :", coherent)
 ```
 
 ---
 
-## Module 4 : Limites de `requests` et passage au DOM dynamique
+## Module 4 : Limites de `requests` et DOM dynamique
 
-### Repères d'animation
-- Faites ouvrir `http://127.0.0.1:8765/offres-dynamiques.html` dans un navigateur en parallèle du TP 4.1 : les étudiants voient 6 cartes à l'écran, alors que `requests` renvoie `0` carte ! C'est la démonstration la plus parlante de la différence entre HTML brut et DOM exécuté.
-
-### Corrigé TP 4.1 : Constater la limite de `requests`
+### Corrigé TP 4.1 : Constater la limite de `requests` sur `/scout.html` et `/joueur/detail.html`
 
 ```python
 from bs4 import BeautifulSoup
 import requests
 
-r = requests.get("http://127.0.0.1:8765/offres-dynamiques.html", timeout=5)
-soup = BeautifulSoup(r.content, "html.parser")
+r_scout = requests.get("http://127.0.0.1:8002/scout.html", timeout=5)
+s_scout = BeautifulSoup(r_scout.content, "html.parser")
+print(f"/scout.html                   -> {r_scout.status_code} | .ligne-scout : {len(s_scout.select('.ligne-scout'))} | scripts : {[s.get('src') for s in s_scout.select('script[src]')]}")
 
-print("Code HTTP :", r.status_code)
-print("Cartes .offre-card trouvées par requests :", len(soup.select(".offre-card")))
-print("Contenu de #liste-offres :", soup.select_one("#liste-offres").get_text(strip=True))
-print("Scripts chargés :", [s.get("src") for s in soup.select("script[src]")])
+r_det = requests.get("http://127.0.0.1:8002/joueur/detail.html?id=231747", timeout=5)
+s_det = BeautifulSoup(r_det.content, "html.parser")
+print(f"/joueur/detail.html?id=231747 -> {r_det.status_code} | td[data-stat] : {len(s_det.select('td[data-stat]'))} | scripts : {[s.get('src') for s in s_det.select('script[src]')]}")
 ```
 
-### Corrigé TP 4.2 : Inspecter le script JS et interroger l'API
+### Corrigé TP 4.2 : Investiguer `/assets/scout.js` et `/api/top500.json`
 
 ```python
 import requests
 
-r_js = requests.get("http://127.0.0.1:8765/assets/offres.js", timeout=5)
+r_js = requests.get("http://127.0.0.1:8002/assets/scout.js", timeout=5)
 r_js.raise_for_status()
-detecte = 'fetch("/api/offres.json")' in r_js.text
+detecte = 'fetch("/api/top500.json")' in r_js.text
 
-r_api = requests.get("http://127.0.0.1:8765/api/offres.json", timeout=5)
+r_api = requests.get("http://127.0.0.1:8002/api/top500.json", timeout=5)
 r_api.raise_for_status()
-offres = r_api.json()["offres"]
-o0 = offres[0]
+players = r_api.json()["players"]
 
-print("Appel fetch('/api/offres.json') détecté :", detecte)
-print("Nombre d'offres dans l'API :", len(offres))
-print(f"Première offre : {o0['id']} — {o0['titre']} ({o0['prix_ttc']:.2f} EUR)")
+print("Appel fetch('/api/top500.json') détecté :", detecte)
+print("Joueurs dans l'API :", len(players))
+print("500e joueur :", players[-1]["short_name"], players[-1]["overall"])
 ```
 
 ---
 
 ## Module 5 : Fonctionnement et prise en main de `Playwright`
 
-### Repères d'animation
-- Faites exécuter le TP 5.1 une première fois avec `headless=False` pour que la classe voie la fenêtre Chromium s'ouvrir, afficher *"Chargement des offres en cours..."* pendant 250 ms, puis injecter les 6 cartes.
-- Montrez ensuite ce qui se passe si l'on retire `.wait_for(state="visible")` : `cartes.count()` renvoie `0` trop tôt !
-
-### Corrigé TP 5.1 et TP 5.2 : Capturer le DOM rendu, lire via Locators et capturer l'écran
+### Corrigé TP 5.1 : Capturer le DOM rendu de `/scout.html`
 
 ```python
 from pathlib import Path
@@ -399,53 +323,52 @@ with sync_playwright() as p:
     context = browser.new_context(locale="fr-FR")
     page = context.new_page()
 
-    page.goto("http://127.0.0.1:8765/offres-dynamiques.html", wait_until="domcontentloaded")
-    cartes = page.locator(".offre-card")
-    cartes.first.wait_for(state="visible", timeout=10_000)
+    page.goto("http://127.0.0.1:8002/scout.html", wait_until="domcontentloaded")
+    lignes = page.locator("tr.ligne-scout")
+    lignes.first.wait_for(state="visible", timeout=10_000)
 
-    print("Cartes .offre-card visibles :", cartes.count())
-    print("Compteur :", page.locator("#compteur-offres").inner_text())
+    print("Lignes .ligne-scout visibles :", lignes.count())
+    print("Compteur :", page.locator("#compteur-joueurs").inner_text())
+    premier = lignes.first.locator("strong").inner_text()
+    vingtieme = lignes.nth(19).locator("strong").inner_text()
+    print(f"1er : {premier} | 20e : {vingtieme}")
 
-    # TP 5.1 : sauvegarde du DOM rendu
-    dom_path = exports / "offres_rendues.html"
-    dom_path.write_text(page.content(), encoding="utf-8")
-    print("DOM sauvegardé :", dom_path)
-
-    # TP 5.2 : lecture via les locators et capture d'écran
-    for i in range(cartes.count()):
-        carte = cartes.nth(i)
-        oid = carte.get_attribute("data-id")
-        titre = carte.locator("h3").inner_text()
-        prix = carte.locator(".prix-actuel").inner_text()
-        print(f"{oid} | {titre:38s} | {prix}")
-
-    page.screenshot(path=str(exports / "offres_page.png"), full_page=True)
+    (exports / "fc26_scout_rendu.html").write_text(page.content(), encoding="utf-8")
+    page.screenshot(path=str(exports / "fc26_scout.png"), full_page=True)
     browser.close()
 ```
 
-### Corrigé TP 5.3 : Analyser hors-ligne `exports/offres_rendues.html`
+### Corrigé TP 5.2 : Lire une fiche dynamique `/joueur/detail.html?id=231747` et analyser le DOM hors-ligne
 
 ```python
 from pathlib import Path
 from bs4 import BeautifulSoup
+from playwright.sync_api import sync_playwright
 
-html = Path("donnees/velocite_france/exports/offres_rendues.html").read_text(encoding="utf-8")
+with sync_playwright() as p:
+    browser = p.chromium.launch(headless=True)
+    page = browser.new_page(locale="fr-FR")
+    page.goto("http://127.0.0.1:8002/joueur/detail.html?id=231747", wait_until="domcontentloaded")
+    page.locator('td[data-stat="pace"]').wait_for(state="visible", timeout=10_000)
+
+    pac = page.locator('td[data-stat="pace"]').inner_text()
+    sho = page.locator('td[data-stat="shooting"]').inner_text()
+    clause = page.locator('td[data-champ="clause"]').inner_text()
+    nb_traits = page.locator("ul.traits li").count()
+    print(f"Fiche dynamique K. Mbappé : PAC {pac} | SHO {sho} | Clause : {clause} | {nb_traits} styles de jeu")
+    browser.close()
+
+html = Path("donnees/velocite_france/exports/fc26_scout_rendu.html").read_text(encoding="utf-8")
 soup = BeautifulSoup(html, "html.parser")
-cartes = soup.select(".offre-card")
-prix = [nettoyer_prix(c.select_one(".prix-actuel").get_text(strip=True)) for c in cartes]
-
-print("Offres analysées hors-ligne :", len(prix))
-print(f"Prix min : {min(prix):.2f} EUR | Prix max : {max(prix):.2f} EUR | Moyenne : {round(sum(prix) / len(prix), 2):.2f} EUR")
+notes = [int(tr.select_one("em.note-ovr").get_text(strip=True)) for tr in soup.select("tr.ligne-scout")]
+print(f"Scout hors-ligne ({len(notes)} joueurs) : Note min {min(notes)} | Note max {max(notes)} | Moyenne {round(sum(notes) / len(notes), 2):.2f}")
 ```
 
 ---
 
-## Module 6 : Interactions, interception réseau et Codegen
+## Module 6 : Interactions, calculs client, réseau et Codegen
 
-### Repères d'animation
-- Faites une démonstration en direct de `playwright codegen` sur `http://127.0.0.1:8765/offres-dynamiques.html` : cliquez sur le menu *Catégorie*, saisissez *"Lyon"* dans le champ de recherche, puis cliquez sur *"Charger plus d'offres"* et commentez les `get_by_label` / `get_by_role` générés.
-
-### Corrigé TP 6.1 : Cliquer sur « Charger plus d'offres »
+### Corrigé TP 6.1 : Charger plus de joueurs et filtrer `/scout.html`
 
 ```python
 from playwright.sync_api import sync_playwright
@@ -453,23 +376,29 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)
     page = browser.new_page(locale="fr-FR")
-    page.goto("http://127.0.0.1:8765/offres-dynamiques.html", wait_until="domcontentloaded")
+    page.goto("http://127.0.0.1:8002/scout.html", wait_until="domcontentloaded")
 
-    cartes = page.locator(".offre-card")
-    cartes.first.wait_for(state="visible", timeout=10_000)
-    print("Avant clic :", cartes.count(), "cartes")
+    lignes = page.locator("tr.ligne-scout")
+    lignes.first.wait_for(state="visible", timeout=10_000)
 
-    btn = page.locator("#btn-charger-plus")
-    while btn.is_visible() and not btn.is_disabled():
-        btn.click()
+    page.locator("#btn-charger-plus").click()
+    print("Après 1 clic Charger plus :", lignes.count(), "lignes visibles")
 
-    print("Après clic :", cartes.count(), "cartes")
-    print("Compteur   :", page.locator("#compteur-offres").inner_text())
-    print(f"Bouton     : {btn.inner_text()} (désactivé : {btn.is_disabled()})")
+    page.get_by_label("Ligue").select_option("Ligue 1")
+    page.get_by_label("Âge maximum").fill("21")
+
+    print(f"Filtre Ligue 1 & âge <= 21 ({lignes.count()} joueurs) :")
+    for i in range(lignes.count()):
+        tr = lignes.nth(i)
+        nom = tr.locator("strong").inner_text()
+        club = tr.get_attribute("data-club")
+        age = tr.locator("td").nth(3).inner_text()
+        ovr = tr.locator("em.note-ovr").inner_text()
+        print(f"- {nom} ({club}, {age} ans, OVR {ovr})")
     browser.close()
 ```
 
-### Corrigé TP 6.2 : Filtrer par catégorie et recherche
+### Corrigé TP 6.2 : Piloter le comparateur par onglets sur `/duel.html`
 
 ```python
 from playwright.sync_api import sync_playwright
@@ -477,49 +406,52 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)
     page = browser.new_page(locale="fr-FR")
-    page.goto("http://127.0.0.1:8765/offres-dynamiques.html", wait_until="domcontentloaded")
+    page.goto("http://127.0.0.1:8002/duel.html", wait_until="domcontentloaded")
 
-    cartes = page.locator(".offre-card")
-    cartes.first.wait_for(state="visible", timeout=10_000)
+    page.get_by_label("Joueur A").locator('option[value="231747"]').wait_for(state="attached", timeout=10_000)
+    page.get_by_label("Joueur A").select_option("231747")
+    page.get_by_label("Joueur B").select_option("277643")
+    page.get_by_role("button", name="Comparer les deux joueurs").click()
 
-    page.get_by_label("Catégorie").select_option("VAE")
-    ids_vae = [cartes.nth(i).get_attribute("data-id") for i in range(cartes.count())]
-    print(f"Après filtre Catégorie = 'VAE' : {len(ids_vae)} offres -> {ids_vae}")
-
-    page.get_by_label("Rechercher un modèle").fill("Lyon")
-    carte = cartes.first
-    print(
-        f"Après recherche = 'Lyon'       : {cartes.count()} offre  -> "
-        f"{carte.get_attribute('data-id')} | {carte.locator('h3').inner_text()} | "
-        f"{carte.locator('.prix-actuel').inner_text()}"
-    )
+    page.get_by_role("tab", name="Statistiques terrain").click()
+    lignes = page.locator("#tableau-duel tbody tr")
+    for i in range(4):
+        tr = lignes.nth(i)
+        cols = [tr.locator("td").nth(c).inner_text() for c in range(4)]
+        print(f"{cols[0]:16s} | {cols[1]} vs {cols[2]} | écart {cols[3]}")
     browser.close()
 ```
 
-### Corrigé TP 6.3 : Intercepter `/api/offres.json` et exporter les offres VAE
+### Corrigé TP 6.3 : Extraire le Top 10 Pépites U21 (calcul côté client)
 
 ```python
 import csv
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
+resultats = []
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)
     page = browser.new_page(locale="fr-FR")
+    page.goto("http://127.0.0.1:8002/duel.html", wait_until="domcontentloaded")
 
-    with page.expect_response("**/api/offres.json") as rep_info:
-        page.goto("http://127.0.0.1:8765/offres-dynamiques.html", wait_until="domcontentloaded")
+    page.get_by_label("Joueur A").locator("option").first.wait_for(state="attached", timeout=10_000)
+    page.locator("#btn-pepites").click()
+    lignes = page.locator("#table-pepites tbody tr")
+    lignes.first.wait_for(state="visible", timeout=10_000)
 
-    offres = rep_info.value.json()["offres"]
+    for i in range(lignes.count()):
+        tr = lignes.nth(i)
+        cols = [tr.locator("td").nth(c).inner_text() for c in range(6)]
+        resultats.append(cols)
     browser.close()
 
-offres_vae = [o for o in offres if o["categorie"] == "VAE"]
-sortie = Path("donnees/velocite_france/exports/offres_vae.csv")
+sortie = Path("donnees/velocite_france/exports/fc26_top10_pepites.csv")
 with sortie.open("w", encoding="utf-8", newline="") as f:
-    ecrivain = csv.writer(f, delimiter=";")
-    ecrivain.writerow(["id", "titre", "prix_ttc", "remise_pct", "ville"])
-    for o in offres_vae:
-        ecrivain.writerow([o["id"], o["titre"], f"{o['prix_ttc']:.2f}", o["remise_pct"], o["ville"]])
+    w = csv.writer(f, delimiter=";")
+    w.writerow(["rang", "nom", "club", "age", "progression", "score_pepite"])
+    w.writerows(resultats)
 
-print(sortie.read_text(encoding="utf-8"))
+for r in resultats[:5]:
+    print(r)
 ```

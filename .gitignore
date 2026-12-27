@@ -1,0 +1,9 @@
+# Sites générés au build (Netlify / local)
+sites/*/dist/
+
+# Python / environnement
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.DS_Store

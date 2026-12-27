@@ -149,6 +149,17 @@ style: |
     font-size: 20.5px;
     padding-bottom: 54px;
   }
+  section.recap.compact {
+    font-size: 18.5px;
+    padding: 26px 46px 52px;
+  }
+  section.recap.compact table {
+    font-size: 0.71em;
+    line-height: 1.24;
+  }
+  section.recap.compact td, section.recap.compact th {
+    padding: 4px 7px;
+  }
   .tip, .warn, .note {
     border-radius: 0 8px 8px 0;
     padding: 9px 13px;
@@ -176,53 +187,57 @@ style: |
 
 # Les fondamentaux de Python
 
-## Résoudre des problèmes concrets d'entreprise par le code
+## Langage Python et modules de la bibliothèque standard
 
-Manipuler des fichiers, des sous-dossiers, des CSV et des archives ZIP étape par étape.
+Cours progressif avec travaux pratiques.
 
 ---
 
-## Le parcours (7 modules · 28 travaux pratiques)
+## Le parcours
 
-| Module | Notions Python | Problème concret résolu |
+| Module | Notions du langage | Bibliothèque standard |
 | :--- | :--- | :--- |
-| **1. Bases et premier fichier** | Variables, nombres, `str`, `pathlib.Path` | Lire, nettoyer, chiffrer et enregistrer un devis urgent |
-| **2. Listes, tuples et dossiers** | `list`, `tuple`, `sorted`, `iterdir`, `glob` | Inventorier un dossier en vrac et explorer des agences |
-| **3. Ensembles et dictionnaires** | `set` (`\|`, `&`, `-`), `dict`, `.get()` | Repérer des colis expédiés mais jamais facturés |
-| **4. Conditions et contrôles** | `if / elif / else`, `and / or`, gardes | Contrôler la validité des fichiers et router un dépôt |
-| **5. Boucles et arborescence** | `for`, `while`, `enumerate`, `rglob`, `shutil` | Scanner des journaux d'incidents et ranger un dossier |
-| **6. Fonctions, CSV et ZIP** | `def`, `try / except`, `csv`, `zipfile` | Consolider 15 CSV sales et extraire une archive SAV |
-| **7. Compréhensions et audit** | Compréhensions, `key=`, `any` / `all` | Classer agences et produits et produire le rapport T1 |
+| **1. Bases et premier fichier** | Variables, nombres, chaînes (`str`), f-strings | `pathlib` (`Path`, lecture et écriture) |
+| **2. Listes, tuples et dossiers** | `list`, `tuple`, déballage, `sorted`, copie | `pathlib` (`iterdir`, `glob`) |
+| **3. Ensembles et dictionnaires** | `set` (`\|`, `&`, `-`, `^`), `dict`, `.get()` | — |
+| **4. Conditions et contrôles** | Comparaisons, `and` / `or` / `not`, `if` / `elif` / `else`, `is None` | `pathlib` (`exists`, `is_file`, `is_dir`) |
+| **5. Boucles et arborescence** | `for`, `while`, `range`, `enumerate`, `break` / `continue` | `pathlib` (`rglob`, `mkdir`), `shutil` |
+| **6. Fonctions, erreurs et formats** | `def`, `return`, *docstrings*, `try / except`, `with` | `csv`, `zipfile` |
+| **7. Compréhensions et tri avancé** | Compréhensions (`list`, `set`, `dict`), `key=`, `any` / `all` | Combinaison `pathlib`, `csv`, `zipfile` |
 
 ---
 
-<!-- _class: split -->
+<!-- _class: split has-doc -->
 
-## Pourquoi apprendre Python sur de vrais fichiers ?
+## Le langage Python et sa bibliothèque standard
 
 <div>
 
-Dans une entreprise, les données arrivent rarement dans une base déjà propre : elles s'accumulent dans des **dossiers partagés**, des **exports CSV mensuels**, des **fichiers `.log`** et des **archives `.zip`**.
+Ce cours aborde à la fois le **langage Python** (variables, types, collections, conditions, boucles, fonctions, exceptions) et quelques **modules de la bibliothèque standard** (`pathlib`, `shutil`, `csv`, `zipfile`).
 
-Faire ces vérifications à la main prend des heures et génère des erreurs silencieuses. Avec Python, on écrit un script :
-- **rapide** : traite 15 ou 15 000 fichiers en une fraction de seconde ;
-- **fiable** : applique exactement les mêmes règles à chaque ligne ;
-- **reproductible** : on le relance le mois suivant en un clic.
+### Qu'est-ce qu'un module ?
+Un **module** est un fichier Python qui regroupe des fonctions, des classes et des outils autour d'un thème précis. On le charge avec `import` :
+
+```python
+import csv
+from pathlib import Path
+```
 
 </div>
 
 <div>
 
-### Notre démarche dans ce cours
+### Pourquoi la bibliothèque standard est-elle utile ?
+La **bibliothèque standard** rassemble les modules livrés directement avec Python (principe *« piles incluses »*) :
+- **Aucune installation externe** : disponible dès que Python est installé.
+- **Fiable et portable** : maintenue officiellement et compatible Windows, macOS et Linux.
+- **Productive** : lire un CSV, parcourir des dossiers ou extraire une archive ZIP se fait en quelques lignes, sans tout recoder soi-même.
 
-Chaque module suit toujours le même rythme :
-1. **Comprendre la notion** sur de petits exemples vérifiables de tête (**L'Atelier du Coin**).
-2. **Consulter la référence officielle** grâce aux liens Python en bas de chaque diapositive.
-3. **Appliquer immédiatement** dans des travaux pratiques concrets sur le dossier de **VéloCité France**.
-
-<div class="tip"><strong>Bon réflexe :</strong> ouvrez toujours les fichiers d'entrée dans VS Code avant de coder pour voir leur format réel (séparateur, espaces, majuscules).</div>
+<div class="note">Chaque notion théorique est accompagnée en bas de diapositive d'un lien vers la <strong>documentation officielle Python</strong>.</div>
 
 </div>
+
+<div class="doc-footer">Documentation officielle Python : <a href="https://docs.python.org/fr/3/tutorial/modules.html">Les modules</a> · <a href="https://docs.python.org/fr/3/library/index.html">La bibliothèque standard Python</a></div>
 
 ---
 
@@ -260,18 +275,18 @@ atelier/
 
 <!-- _class: compact -->
 
-## L'entreprise des TP : VéloCité France (T1 2026)
+## Les données des TP : VéloCité France (T1 2026)
 
-**VéloCité France** exploite **5 agences** (*Bordeaux, Lille, Lyon, Marseille, Nantes*) spécialisées dans la vente et la maintenance de vélos électriques (VAE) et accessoires. Au terme du 1er trimestre 2026, la direction fait face à **six problèmes concrets** dans `donnees/velocite_france/` :
+Les travaux pratiques s'appuient sur le dossier `donnees/velocite_france/` d'une entreprise fictive de 5 agences (*Bordeaux, Lille, Lyon, Marseille, Nantes*) spécialisée dans les vélos électriques et accessoires :
 
-| Dossier | Situation réelle dans l'entreprise | Mission Python |
+| Dossier | Contenu | Usage dans les TP |
 | :--- | :--- | :--- |
-| `referentiel/` | Catalogue de 12 produits (`catalogue.csv`) et objectifs des 5 agences (`agences.txt`) | Charger les tarifs et objectifs de référence |
-| `vrac_depot/` | 14 fichiers déposés en vrac (casse mixte, `.tmp`, fiches mal formatées) | Inspecter, nettoyer les noms et ranger par catégorie |
-| `agences/` | 5 sous-dossiers × 3 mois = **15 fichiers CSV** contenant quelques lignes sales (`N/A`, `??`, `-2`) | Parcourir les sous-dossiers et consolider le CA HT net |
-| `logistique/` | Listes d'expéditions (avec doublons) et de factures désynchronisées | Réconcilier les commandes et trouver les oublis |
-| `logs_bornes/` | 6 fichiers `.log` répartis dans `2026-01/`, `2026-02/`, `2026-03/` | Compter les erreurs et repérer la 1re panne `CRITICAL` |
-| `imports/` | Archive **`retours_sav_t1_2026.zip`** envoyée par le prestataire SAV | Extraire, auditer les motifs et chiffrer le coût SAV |
+| `referentiel/` | Catalogue de 12 produits (`catalogue.csv`) et objectifs des 5 agences (`agences.txt`) | Lire des tarifs et objectifs de référence |
+| `vrac_depot/` | 14 fichiers en vrac (casse mixte, `.tmp`, fiches texte mal formatées) | Inspecter, nettoyer, contrôler et ranger des fichiers |
+| `agences/` | 5 sous-dossiers × 3 mois = 15 CSV de ventes (avec quelques lignes invalides : `N/A`, `??`, `-2`) | Parcourir des sous-dossiers et consolider le CA HT |
+| `logistique/` | Listes d'expéditions (avec doublons) et de factures, listes de SKU par agence | Comparer des ensembles et détecter des écarts |
+| `logs_bornes/` | 6 fichiers `.log` répartis dans `2026-01/`, `2026-02/`, `2026-03/` | Compter des événements et localiser une panne `CRITICAL` |
+| `imports/` | Archive `retours_sav_t1_2026.zip` (manifeste et 3 CSV mensuels) | Extraire une archive ZIP et analyser son contenu |
 
 ---
 
@@ -317,7 +332,7 @@ donnees/velocite_france/
 
 # 1. Variables, texte, calculs et premier fichier
 
-Manipuler des valeurs, nettoyer du texte et lire un vrai fichier avec `pathlib`
+Types de base, chaînes de caractères et découverte de `pathlib`
 
 ---
 
@@ -710,7 +725,7 @@ Total TTC : 4698.00 EUR
 
 # 2. Listes, tuples et contenu d'un dossier
 
-Stocker des suites ordonnées, déballer des enregistrements et inventorier des dossiers
+Séquences ordonnées, déballage et exploration avec `iterdir()` et `glob()`
 
 ---
 
@@ -1040,7 +1055,7 @@ Deux premiers mois : ventes_2026-01.csv, ventes_2026-02.csv
 
 # 3. Ensembles (`set`) et dictionnaires (`dict`)
 
-Dédoublonner, croiser deux fichiers et structurer des fiches clé → valeur
+Opérations ensemblistes et associations clé → valeur
 
 ---
 
@@ -1345,7 +1360,7 @@ Code VAE-XXX-99 présent : False
 
 # 4. Conditions et contrôle qualité
 
-Vérifier les données et les fichiers avant de lancer un traitement
+Logique booléenne, branchements `if / elif / else` et clauses de garde
 
 ---
 
@@ -1651,7 +1666,7 @@ Traduisez cette règle en une expression booléenne `livraison_gratuite` correct
 
 # 5. Boucles et parcours de sous-dossiers
 
-Répéter une action sur tous les fichiers d'une arborescence
+Itération avec `for` et `while`, parcours `rglob()` et copie de fichiers
 
 ---
 
@@ -1993,7 +2008,7 @@ Bilan du rangement : {'factures': 4, 'devis': 3, 'rapports': 2, 'autres': 3, 'ig
 
 # 6. Fonctions, gestion d'erreurs et fichiers structurés
 
-Découper en fonctions réutilisables, résister aux lignes sales et exploiter `csv` et `zipfile`
+Fonctions `def`, exceptions `try / except`, modules `csv` et `zipfile`
 
 ---
 
@@ -2312,9 +2327,9 @@ Nantes;Nadia Petit;28045.00;24000.00;116.9;1
 
 <!-- _class: lead -->
 
-# 7. Compréhensions, tri avancé et audit final
+# 7. Compréhensions, tri avancé et synthèse
 
-Écrire un code expressif et assembler une chaîne de traitement complète
+Compréhensions de collections, tri avec `key=` et fonctions `any()` / `all()`
 
 ---
 
@@ -2591,10 +2606,18 @@ Le rapport doit rassembler automatiquement :
 
 ---
 
-<!-- _class: lead -->
+<!-- _class: recap compact -->
 
-# Bravo ! Vous maîtrisez les fondamentaux de Python
+## Récapitulatif général du cours
 
-## De la première variable à l'automatisation complète de dossiers
+| Module | Syntaxe et notions du langage | Fonctions natives et méthodes | Bibliothèque standard |
+| :--- | :--- | :--- | :--- |
+| **1. Bases et fichiers** | `=`, `int`, `float`, `str`, `bool`, `None`, `+ - * / // % **`, f-strings | `type()`, `int()`, `float()`, `round()`, `.strip()`, `.lower()`, `.title()`, `.replace()`, `.split()`, `.join()` | `pathlib.Path`, `.exists()`, `.name`, `.stem`, `.suffix`, `.stat()`, `.read_text()`, `.write_text()` |
+| **2. Séquences et dossiers** | `list` (`[...]`), `tuple` (`(...)`), indexation, tranches `[a:b]`, déballage | `len()`, `sum()`, `min()`, `max()`, `sorted()`, `.append()`, `.remove()`, `.copy()`, `.splitlines()` | `Path.iterdir()`, `Path.glob()` |
+| **3. Ensembles et dictionnaires** | `set` (`\|`, `&`, `-`, `^`, `<=`), `dict` (`{k: v}`), imbrication | `set()`, `.add()`, `.discard()`, `.get()`, `.keys()`, `.values()`, `.items()`, `.pop()`, `in` | — |
+| **4. Conditions** | `== != < <= > >=`, `and`, `or`, `not`, `if / elif / else`, `is None`, gardes | Valeurs *truthy* / *falsy*, `.startswith()` | `Path.is_file()`, `Path.is_dir()` |
+| **5. Boucles et arborescence** | `for`, `while`, `break`, `continue`, accumulateurs et compteurs | `range()`, `enumerate(..., start=1)` | `Path.rglob()`, `Path.mkdir()`, `shutil.copy2()` |
+| **6. Fonctions et formats** | `def`, `return`, valeurs par défaut, *docstrings*, `try / except`, `with` | `open()`, `ValueError`, `FileNotFoundError`, `KeyError` | `csv.DictReader`, `csv.writer`, `zipfile.ZipFile` |
+| **7. Compréhensions et tri** | Compréhensions `[...]`, `{...}`, `{k: v ...}`, `lambda` | `sorted(..., key=..., reverse=True)`, `any()`, `all()` | Combinaison `pathlib`, `csv`, `zipfile` |
 
-Prochaine étape : relire la documentation officielle Python, explorer de nouveaux modules standards (`json`, `datetime`, `sqlite3`) et automatiser vos propres tâches !
+<div class="doc-footer">Documentation officielle Python : <a href="https://docs.python.org/fr/3/tutorial/index.html">Tutoriel Python</a> · <a href="https://docs.python.org/fr/3/library/stdtypes.html">Types natifs</a> · <a href="https://docs.python.org/fr/3/library/functions.html">Fonctions natives</a> · <a href="https://docs.python.org/fr/3/library/index.html">Bibliothèque standard</a></div>

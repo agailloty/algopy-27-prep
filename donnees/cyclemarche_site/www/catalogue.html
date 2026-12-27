@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catalogue — Page 1 | CycleMarché</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <header>
+    <p class="brand">CycleMarché</p>
+    <nav>
+      <a href="/">Accueil</a>
+      <a href="/catalogue.html">Catalogue (HTML statique)</a>
+      <a href="/offres-dynamiques.html">Offres flash (JavaScript)</a>
+      <a href="/api/catalogue.json">API JSON</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Catalogue produits — Page 1</h1>
+    <p class="meta">Prix publics TTC affichés sur CycleMarché (5 articles par page).</p>
+    <section class="grille">
+      <article class="produit" data-sku="VAE-URB-01" data-categorie="VAE">
+        <h2><a href="/produit/vae-urbain-city-28.html">VAE Urbain City 28</a></h2>
+        <p class="meta">Marque : <span class="marque">CycleMarche</span> · Réf. VAE-URB-01</p>
+        <div class="prix-bloc">
+          <span class="prix-barre">1 820,00 €</span><span class="prix-actuel">1 680,00 €</span><span class="badge-promo">-8%</span>
+        </div>
+        <p class="stock disponible">En stock</p>
+        <p class="note-client">Note : 4.6 / 5</p>
+      </article>
+      <article class="produit" data-sku="VAE-VTC-02" data-categorie="VAE">
+        <h2><a href="/produit/vae-tout-chemin-explorer.html">VAE Tout-Chemin Explorer</a></h2>
+        <p class="meta">Marque : <span class="marque">CycleMarche</span> · Réf. VAE-VTC-02</p>
+        <div class="prix-bloc">
+          <span class="prix-actuel">2 340,00 €</span>
+        </div>
+        <p class="stock disponible">En stock</p>
+        <p class="note-client">Note : 4.8 / 5</p>
+      </article>
+      <article class="produit" data-sku="VAE-CARGO-01" data-categorie="VAE">
+        <h2><a href="/produit/vae-cargo-famille-longtail.html">VAE Cargo Famille Longtail</a></h2>
+        <p class="meta">Marque : <span class="marque">NordCycle</span> · Réf. VAE-CARGO-01</p>
+        <div class="prix-bloc">
+          <span class="prix-barre">3 550,00 €</span><span class="prix-actuel">3 290,00 €</span><span class="badge-promo">-7%</span>
+        </div>
+        <p class="stock disponible">En stock</p>
+        <p class="note-client">Note : 4.9 / 5</p>
+      </article>
+      <article class="produit" data-sku="ACC-CAS-01" data-categorie="Accessoire">
+        <h2><a href="/produit/casque-urbain-led.html">Casque Urbain LED</a></h2>
+        <p class="meta">Marque : <span class="marque">SafeRide</span> · Réf. ACC-CAS-01</p>
+        <div class="prix-bloc">
+          <span class="prix-actuel">72,00 €</span>
+        </div>
+        <p class="stock disponible">En stock</p>
+        
+      </article>
+      <article class="produit" data-sku="ACC-ANT-02" data-categorie="Accessoire">
+        <h2><a href="/produit/antivol-u-haute-securite.html">Antivol U Haute Securite</a></h2>
+        <p class="meta">Marque : <span class="marque">SteelLock</span> · Réf. ACC-ANT-02</p>
+        <div class="prix-bloc">
+          <span class="prix-barre">99,00 €</span><span class="prix-actuel">89,00 €</span><span class="badge-promo">-10%</span>
+        </div>
+        <p class="stock rupture">Rupture</p>
+        <p class="note-client">Note : 4.5 / 5</p>
+      </article>
+    </section>
+    <nav class="pagination" aria-label="Pagination du catalogue">
+      <span class="page-courante">Page 1 / 3</span> <a class="suivant" href="/catalogue-page-2.html">Suivant</a>
+    </nav>
+  </main>
+  
+</body>
+</html>

@@ -18,6 +18,9 @@ Les diaporamas sont écrits en Markdown avec Marp :
 - [Guide de l'enseignant — Les fondamentaux de Python](./cours/guide-enseignant-fondamentaux-python.md) : repères d'animation par module et corrigés Python complets des 28 travaux pratiques
 - [Dossier de travail VéloCité France](./donnees/velocite_france/) (sous-dossiers d'agences, fichiers en vrac, logs et archive ZIP) et script de réinitialisation [`donnees/reinitialiser_velocite.py`](./donnees/reinitialiser_velocite.py)
 - Découvrir Streamlit : [diaporama PDF avec captures intégrées](./cours/decouvrir-streamlit.pdf), [source Marp](./cours/decouvrir-streamlit.md) et [exemple exécutable](./cours/exemple-streamlit/)
+- [Web scraping avec Python : de `requests` à `Playwright`](./cours/webscraping-requests-playwright.md) : cours progressif en 6 modules (HTTP et `requests`, HTML et `BeautifulSoup`, pagination et `Session`, limites de `requests` face au DOM dynamique, fonctionnement et interactions `Playwright`, interception réseau et Codegen) avec travaux pratiques sur le site local **CycleMarché**
+- [Guide de l'enseignant — Web scraping (`requests` et `Playwright`)](./cours/guide-enseignant-webscraping-requests-playwright.md) : lancement du serveur local, repères d'animation et corrigés Python complets
+- [Site local CycleMarché](./donnees/cyclemarche_site/) (`python3 donnees/cyclemarche_site/lancer_serveur.py`, écoute sur `http://127.0.0.1:8765`) : catalogue statique paginé, API JSON et page dynamique JavaScript
 - [Découvrir le web scraping](./cours/decouvrir-webscraping.md) avec Requests, BeautifulSoup et une copie locale d'une page SoFIFA
 - [Automatiser un navigateur avec Playwright](./cours/decouvrir-playwright.md), puis analyser les pages sauvegardées avec BeautifulSoup
 

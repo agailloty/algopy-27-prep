@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Allow: /catalogue.html
+Allow: /produit/
+Allow: /offres-dynamiques.html
+Allow: /api/
+Disallow: /admin/

@@ -1,0 +1,98 @@
+:root {
+  --navy: #12355b;
+  --teal: #08736e;
+  --bg: #f8fafc;
+  --card: #ffffff;
+  --border: #d5dfeb;
+  --muted: #52657a;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: var(--bg);
+  color: #17233a;
+  line-height: 1.5;
+}
+header {
+  background: var(--navy);
+  color: #ffffff;
+  padding: 18px 32px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+header a { color: #dbeafe; text-decoration: none; margin-left: 18px; font-weight: bold; }
+header a:hover { color: #ffffff; text-decoration: underline; }
+.brand { font-size: 1.3rem; font-weight: bold; color: #ffffff; margin: 0; }
+main { max-width: 1020px; margin: 28px auto; padding: 0 20px 48px; }
+h1, h2 { color: var(--navy); }
+.grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 18px;
+  margin-top: 18px;
+}
+.produit, .offre-card, .fiche {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 18px;
+}
+.badge-promo {
+  display: inline-block;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.8rem;
+  font-weight: bold;
+  padding: 2px 8px;
+  border-radius: 4px;
+  margin-left: 8px;
+}
+.prix-bloc { margin: 10px 0; }
+.prix-actuel { font-size: 1.25rem; font-weight: bold; color: var(--teal); }
+.prix-barre { text-decoration: line-through; color: var(--muted); margin-right: 10px; }
+.stock { font-size: 0.9rem; font-weight: bold; }
+.stock.disponible { color: #08736e; }
+.stock.rupture { color: #b91c1c; }
+.meta { color: var(--muted); font-size: 0.9rem; }
+.pagination {
+  margin-top: 26px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.pagination a, button {
+  background: var(--navy);
+  color: #ffffff;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 6px;
+  text-decoration: none;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+button:disabled { background: #94a3b8; cursor: not-allowed; }
+.barre-filtres {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+  padding: 14px;
+  background: #eaf0f7;
+  border-radius: 8px;
+}
+.barre-filtres input, .barre-filtres select {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.95rem;
+}
+table.specs { width: 100%; border-collapse: collapse; margin-top: 14px; }
+table.specs th, table.specs td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}

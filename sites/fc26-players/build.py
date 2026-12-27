@@ -980,7 +980,7 @@ def generer(kaggle_zip: Path | None) -> None:
     (OUT_DIR / "assets" / "joueur-detail.js").write_text(JOUEUR_DETAIL_JS, encoding="utf-8", newline="\n")
 
     (OUT_DIR / "robots.txt").write_text(
-        "User-agent: *\nAllow: /\nAllow: /joueurs/\nAllow: /joueur/\nAllow: /api/\nDisallow: /admin/\n",
+        "User-agent: *\nAllow: /\nAllow: /joueurs/\nAllow: /joueur/\nAllow: /api/\nDisallow: /admin/\nSitemap: https://fc26players.netlify.app/sitemap.xml\n",
         encoding="utf-8",
         newline="\n",
     )
@@ -1302,7 +1302,7 @@ def generer(kaggle_zip: Path | None) -> None:
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + "".join(
-            f"  <url><loc>/{p}</loc></url>\n"
+            f"  <url><loc>https://fc26players.netlify.app/{p}</loc></url>\n"
             for p in ["", "scout.html", "duel.html", *[f"joueurs/page-{i}.html" for i in range(1, nb_pages + 1)]]
         )
         + "</urlset>\n"

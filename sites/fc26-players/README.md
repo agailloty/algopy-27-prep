@@ -1,4 +1,4 @@
-# FC26 Scouting (Travaux pratiques Web Scraping)
+# FC26 Scouting (Netlify : [fc26players.netlify.app](https://fc26players.netlify.app/))
 
 Les pages HTML sont générées au moment du build dans `dist/` (non versionné) depuis `data/fc26_top500.csv` via `build.py`.
 

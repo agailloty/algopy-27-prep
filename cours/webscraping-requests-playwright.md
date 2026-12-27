@@ -247,26 +247,21 @@ uv run --no-project --with playwright --with beautifulsoup4 python script_pw.py
 
 <div>
 
-### 1. Support de cours : `econ-indicators.netlify.app`
-Construit à partir de `indicators.csv` (**167 économies**, 24 indicateurs, dossier `sites/econ-indicators/`).
+### 1. Support de cours : `https://eco-indicators.netlify.app`
+Construit à partir de `indicators.csv` (**167 économies**, 24 indicateurs, sources dans `sites/econ-indicators/`).
 - **Statique (`requests` + `BeautifulSoup`)** : synthèse par région (`/`), catalogue paginé sur 9 pages (`/pays/page-1.html`…`page-9.html`), API JSON (`/api/indicators.json`, `/api/regions.json`).
-- **Dynamique (`Playwright`)** : fiche pays unique `/pays/detail.html?slug=...` construite en JS, `/explorateur.html` (tableau JS, *« Charger plus »*, filtres, modale) et `/comparateur.html` (onglets + indice calculé côté client).
+- **Dynamique (`Playwright`)** : fiche pays unique `/pays/detail?slug=...` construite en JS, `/explorateur.html` (tableau JS, *« Charger plus »*, filtres, modale) et `/comparateur.html` (onglets + indice calculé côté client).
 
 </div>
 
 <div>
 
-### 2. Support des TP : `FC26 Scouting`
-Construit à partir du jeu de données Kaggle **FC 26** (**500 joueurs**, dossier `sites/fc26-players/`).
+### 2. Support des TP : `https://fc26players.netlify.app`
+Construit à partir du jeu de données Kaggle **FC 26** (**500 joueurs**, sources dans `sites/fc26-players/`).
+- **Statique (`requests` + `BeautifulSoup`)** : 500 joueurs sur 10 pages HTML (`/joueurs/page-1.html`…`page-10`), API `/api/top500.json` et `/api/leagues.json`.
+- **Dynamique (`Playwright`)** : fiche joueur unique `/joueur/detail?id=...` (JS), `/scout.html` (500 joueurs en JS, filtres, modale) et `/duel.html` (comparateur sur les 500 joueurs + Top 10 pépites U21).
 
-Pour le générer et le lancer localement pendant les TP :
-```bash
-python3 sites/fc26-players/build.py
-python3 -m http.server 8002 --directory sites/fc26-players/dist
-```
-Le site répond alors sur **`http://127.0.0.1:8002`** (également déployable sur Netlify) :
-- `/joueurs/page-1.html`…`page-10.html` (500 joueurs sur 10 pages HTML) et `/api/top500.json`, `/api/leagues.json` ;
-- fiche joueur unique `/joueur/detail.html?id=...` (JS), `/scout.html` (500 joueurs en JS, filtres, modale) et `/duel.html` (comparateur sur les 500 joueurs + Top 10 pépites U21).
+<div class="note"><strong>Mode hors-ligne (optionnel) :</strong> <code>python3 sites/fc26-players/build.py &amp;&amp; python3 -m http.server 8002 --directory sites/fc26-players/dist</code></div>
 
 </div>
 
@@ -276,13 +271,13 @@ Le site répond alors sur **`http://127.0.0.1:8002`** (également déployable su
 
 ## Cartographie des scénarios de scraping
 
-| Scénario présent sur les deux sites | Exemple cours (`econ-indicators.netlify.app`) | Application TP (`FC26 Scouting`) | Outil adapté |
+| Scénario présent sur les deux sites | Exemple cours (`eco-indicators.netlify.app`) | Application TP (`fc26players.netlify.app`) | Outil adapté |
 | :--- | :--- | :--- | :--- |
 | Métadonnées et règles d'accès | `/robots.txt`, `/sitemap.xml` | `/robots.txt`, `/sitemap.xml` | `requests` |
 | Données structurées JSON | `/api/regions.json`, `/api/indicators.json` | `/api/leagues.json`, `/api/top500.json` | `requests` + `.json()` |
 | Tableau HTML avec balises imbriquées & optionnelles | `/pays/page-1.html` (`.valeur-pib`, `.alerte-inflation`) | `/joueurs/page-1.html` (`em.note-ovr`, `.badge-pepite`) | `requests` + `BeautifulSoup` |
 | Pagination par liens HTML | 9 pages (`167` pays) | 10 pages (`500` joueurs) | `Session` + `BeautifulSoup` |
-| Fiche détaillée construite en JS depuis le JSON embarqué | `/pays/detail.html?slug=france` | `/joueur/detail.html?id=231747` | `Playwright` |
+| Fiche détaillée construite en JS depuis le JSON embarqué | `/pays/detail?slug=france` | `/joueur/detail?id=231747` | `Playwright` |
 | Conteneur vide rempli par `fetch()` JS + « Charger plus » | `/explorateur.html` (15 → 167 pays) | `/scout.html` (20 → 500 joueurs) | `Playwright` |
 | Filtres, onglets, modales et **calculs client absents du JSON** | `/comparateur.html` (Indice synthétique) | `/duel.html` (Duel & Top 10 Pépites U21) | `Playwright` |
 
@@ -310,12 +305,12 @@ Envoyer des requêtes `GET`, contrôler les codes de statut et lire du JSON
 ```python
 import requests
 
-url = "https://econ-indicators.netlify.app/pays/page-1.html"
+url = "https://eco-indicators.netlify.app/pays/page-1.html"
 r = requests.get(url, timeout=10)
 
 print(r.status_code)              # 200
 print(r.headers["Content-Type"])  # text/html; charset=UTF-8
-print(len(r.content))             # 16112 octets
+print(len(r.content))             # 16527 octets
 r.raise_for_status()              # lève HTTPError si >= 400
 ```
 
@@ -357,7 +352,7 @@ r.raise_for_status()              # lève HTTPError si >= 400
 from pathlib import Path
 import requests
 
-base = "https://econ-indicators.netlify.app"
+base = "https://eco-indicators.netlify.app"
 
 # 1. Sauvegarder du HTML brut (bytes)
 r_html = requests.get(f"{base}/pays/page-1.html", timeout=10)
@@ -408,7 +403,7 @@ import requests
 headers = {"User-Agent": "CoursPythonScraping/1.0"}
 try:
     r = requests.get(
-        "https://econ-indicators.netlify.app/inexistant",
+        "https://eco-indicators.netlify.app/inexistant",
         headers=headers,
         timeout=5,
     )
@@ -453,22 +448,16 @@ Avant toute collecte sur un site externe :
 
 <!-- _class: practice -->
 
-## TP 1.1 : Contrôler `robots.txt` et les codes HTTP sur FC26 Scouting
+## TP 1.1 : Contrôler `robots.txt` et les codes HTTP sur `fc26players.netlify.app`
 
-Générez le site puis lancez le serveur local depuis la racine du dépôt :
-```bash
-python3 sites/fc26-players/build.py
-python3 -m http.server 8002 --directory sites/fc26-players/dist
-```
-
-Écrivez un script qui interroge `/robots.txt`, `/` et `/inexistant` sur `http://127.0.0.1:8002` (`timeout=5`) et affiche pour chaque chemin : le `status_code`, l'en-tête `Content-Type`, et `"OK"` ou `"HTTPError (<code>)"` selon `raise_for_status()`.
+Écrivez un script qui interroge `/robots.txt`, `/` et `/inexistant` sur `https://fc26players.netlify.app` (`timeout=10`) et affiche pour chaque chemin : le `status_code`, l'en-tête `Content-Type`, et `"OK"` ou `"HTTPError (<code>)"` selon `raise_for_status()`.
 
 **Résultat attendu**
 
 ```text
-/robots.txt    -> 200 | text/plain | OK
-/              -> 200 | text/html | OK
-/inexistant    -> 404 | text/html;charset=utf-8 | HTTPError (404)
+/robots.txt    -> 200 | text/plain; charset=UTF-8 | OK
+/              -> 200 | text/html; charset=UTF-8 | OK
+/inexistant    -> 404 | text/html; charset=utf-8 | HTTPError (404)
 ```
 
 ---
@@ -477,14 +466,14 @@ python3 -m http.server 8002 --directory sites/fc26-players/dist
 
 ## TP 1.2 : Sauvegarder la page 1 du classement FC 26
 
-1. Envoyez une requête `GET` vers `http://127.0.0.1:8002/joueurs/page-1.html` (`timeout=5`) avec un en-tête `User-Agent: FC26TP/1.0`.
+1. Envoyez une requête `GET` vers `https://fc26players.netlify.app/joueurs/page-1.html` (`timeout=10`) avec un en-tête `User-Agent: FC26TP/1.0`.
 2. Vérifiez le statut avec `raise_for_status()`.
 3. Enregistrez `reponse.content` dans `donnees/velocite_france/exports/fc26_page1.html` grâce à `write_bytes()` et affichez la taille en octets.
 
 **Résultat attendu**
 
 ```text
-Code HTTP : 200 | Taille : 35065 octets
+Code HTTP : 200 | Taille : 35330 octets
 Fichier sauvegardé : donnees/velocite_france/exports/fc26_page1.html
 ```
 
@@ -494,7 +483,7 @@ Fichier sauvegardé : donnees/velocite_france/exports/fc26_page1.html
 
 ## TP 1.3 : Consommer l'API JSON `/api/leagues.json`
 
-1. Interrogez `http://127.0.0.1:8002/api/leagues.json` avec `requests.get()` et décodez le résultat avec `.json()`.
+1. Interrogez `https://fc26players.netlify.app/api/leagues.json` avec `requests.get()` et décodez le résultat avec `.json()`.
 2. Affichez le nombre total de ligues représentées dans le Top 500 (`count`).
 3. Affichez les **3 premières ligues** avec leur nom (`league_name`), leur nombre de joueurs (`nb_joueurs`) et leur note moyenne (`note_moyenne`).
 
@@ -528,12 +517,12 @@ Cibler des balises précises, nettoyer des valeurs imbriquées et gérer les cha
 
 <div>
 
-Extrait de `econ-indicators.netlify.app/pays/page-1.html` :
+Extrait de `eco-indicators.netlify.app/pays/page-1.html` :
 
 ```html
 <tr class="ligne-pays" data-rang="1" data-pays="Luxembourg">
   <td>
-    <a class="lien-pays" href="/pays/detail.html?slug=luxembourg">Luxembourg</a>
+    <a class="lien-pays" href="/pays/detail?slug=luxembourg">Luxembourg</a>
     <small class="region-tag">Europe &amp; Central Asia</small>
   </td>
   <td class="num col-pib">
@@ -578,12 +567,12 @@ print(pays, "->", pib)   # Luxembourg -> 116 965,6 $
 
 <div>
 
-Sur `econ-indicators.netlify.app`, le badge `.alerte-inflation` n'apparaît que si l'inflation atteint `10 %` :
+Sur `eco-indicators.netlify.app`, le badge `.alerte-inflation` n'apparaît que si l'inflation atteint `10 %` :
 
 ```python
 from urllib.parse import urljoin
 
-base = "https://econ-indicators.netlify.app/"
+base = "https://eco-indicators.netlify.app/"
 lien = tr.select_one("a.lien-pays")
 alerte = tr.select_one(".alerte-inflation")
 
@@ -644,7 +633,7 @@ print(nettoyer_nombre_fr("116 965,6 $"))  # 116965.6
 À partir du fichier sauvegardé au TP 1.2 (`donnees/velocite_france/exports/fc26_page1.html`) :
 1. Analysez le HTML avec `BeautifulSoup(..., "html.parser")` et affichez le titre `<title>`.
 2. Sélectionnez toutes les lignes `tr.ligne-joueur` et affichez leur nombre.
-3. Sur la **première ligne**, extrayez le nom (`a.lien-joueur`), les postes (`.postes`), le club (`data-club`), la ligue (`data-ligue`), la note (`em.note-ovr`) et l'URL absolue de la fiche (`urljoin("http://127.0.0.1:8002/", href)`).
+3. Sur la **première ligne**, extrayez le nom (`a.lien-joueur`), les postes (`.postes`), le club (`data-club`), la ligue (`data-ligue`), la note (`em.note-ovr`) et l'URL absolue de la fiche (`urljoin("https://fc26players.netlify.app/", href)`).
 
 **Résultat attendu**
 
@@ -652,7 +641,7 @@ print(nettoyer_nombre_fr("116 965,6 $"))  # 116965.6
 Titre : Classement — Page 1 | FC26 Scouting
 Joueurs sur la page 1 : 50
 1er : K. Mbappé (ST, LW, LM) | Real Madrid (La Liga) | OVR 91
-URL : http://127.0.0.1:8002/joueur/detail.html?id=231747
+URL : https://fc26players.netlify.app/joueur/detail?id=231747
 ```
 
 ---
@@ -713,7 +702,7 @@ Collecter plusieurs pages proprement, temporiser et agréger hors-ligne
 
 <div>
 
-Collecte des 9 pages de `econ-indicators.netlify.app` (**167 pays**) :
+Collecte des 9 pages de `eco-indicators.netlify.app` (**167 pays**) :
 
 ```python
 from pathlib import Path
@@ -724,7 +713,7 @@ import requests
 
 dossier = Path("captures_econ")
 dossier.mkdir(exist_ok=True)
-url = "https://econ-indicators.netlify.app/pays/page-1.html"
+url = "https://eco-indicators.netlify.app/pays/page-1.html"
 num, max_pages = 1, 20
 
 with requests.Session() as session:
@@ -749,7 +738,7 @@ with requests.Session() as session:
 2. **Garde-fou `max_pages`** : évite toute boucle infinie si un site boucle sur lui-même.
 3. **Pause `time.sleep()`** : évite de saturer un serveur distant.
 
-<div class="note">Sur <code>econ-indicators.netlify.app</code>, cette boucle collecte les 9 pages (167 pays) et repère hors-ligne 11 pays portant <code>.alerte-inflation</code> (inflation &gt;= 10 %).</div>
+<div class="note">Sur <code>eco-indicators.netlify.app</code>, cette boucle collecte les 9 pages (167 pays) et repère hors-ligne 11 pays portant <code>.alerte-inflation</code> (inflation &gt;= 10 %).</div>
 
 </div>
 
@@ -768,7 +757,7 @@ with requests.Session() as session:
 
 <div>
 
-Une fois les 9 pages de `econ-indicators.netlify.app` enregistrées localement :
+Une fois les 9 pages de `eco-indicators.netlify.app` enregistrées localement :
 
 ```python
 from pathlib import Path
@@ -793,7 +782,7 @@ print("Pays en alerte inflation (>= 10 %) :", len(alertes))  # 11
 - **Reproductibilité** : les fichiers HTML sauvegardés figent l'état exact observé lors de la collecte.
 - **Contrôle qualité** : vérifier le nombre de pages et le nombre total d'éléments avant d'exporter en CSV.
 
-<div class="tip">Sur un site moderne, la page détail (<code>/pays/detail.html?slug=...</code>) est souvent générée en JavaScript : nous verrons au Module 4 pourquoi <code>requests</code> ne suffit pas pour la lire.</div>
+<div class="tip">Sur un site moderne, la page détail (<code>/pays/detail?slug=...</code>) est souvent générée en JavaScript : nous verrons au Module 4 pourquoi <code>requests</code> ne suffit pas pour la lire.</div>
 
 </div>
 
@@ -819,7 +808,7 @@ print("Pays en alerte inflation (>= 10 %) :", len(alertes))  # 11
 ## TP 3.1 : Collecter les 10 pages des 500 joueurs FC 26 avec `Session`
 
 1. Créez le dossier `donnees/velocite_france/exports/captures_fc26/`.
-2. Avec `requests.Session()` et `time.sleep(0.05)`, parcourez automatiquement `http://127.0.0.1:8002/joueurs/page-1.html` en suivant le lien `a.suivant` (`urljoin`) jusqu'à la dernière page (borne `max_pages = 15`).
+2. Avec `requests.Session()` et `time.sleep(0.1)`, parcourez automatiquement `https://fc26players.netlify.app/joueurs/page-1.html` en suivant le lien `a.suivant` (`urljoin`) jusqu'à la dernière page (borne `max_pages = 15`).
 3. Enregistrez chaque page sous `page-01.html` … `page-10.html` et affichez le nombre de fichiers sauvegardés.
 
 **Résultat attendu**
@@ -881,13 +870,13 @@ Comprendre quand JavaScript rend un navigateur piloté nécessaire
 
 <div>
 
-### Ce qui se passe sur `econ-indicators.netlify.app/explorateur.html`
+### Ce qui se passe sur `eco-indicators.netlify.app/explorateur.html`
 
 ```python
 import requests
 from bs4 import BeautifulSoup
 
-url = "https://econ-indicators.netlify.app/explorateur.html"
+url = "https://eco-indicators.netlify.app/explorateur.html"
 r = requests.get(url, timeout=10)
 soup = BeautifulSoup(r.content, "html.parser")
 
@@ -930,7 +919,7 @@ print(soup.select_one("#table-explorateur").get_text(strip=True))
 Si une page dynamique ne fait qu'afficher un fichier JSON public (ex. `/api/indicators.json`), `requests.get(...).json()` reste plus simple et plus rapide qu'un navigateur.
 
 ### Étape 2 : les cas où même le JSON ne suffit plus
-Sur `econ-indicators.netlify.app` :
+Sur `eco-indicators.netlify.app` :
 - **Calculs exécutés uniquement en JavaScript** : sur `/comparateur.html`, l'*Indice synthétique éco-social* et le *Score composite* de la modale de `/explorateur.html` n'existent dans aucun fichier JSON.
 - **Parcours interactifs** : boutons *« Charger plus »*, filtres combinés, onglets dynamiques (`role="tab"`), modales (`role="dialog"`), captures visuelles.
 
@@ -973,19 +962,19 @@ Navigateur (Chromium / Firefox / WebKit)
 
 <!-- _class: practice -->
 
-## TP 4.1 : Constater la limite de `requests` sur `/scout.html` et `/joueur/detail.html`
+## TP 4.1 : Constater la limite de `requests` sur `/scout.html` et `/joueur/detail`
 
-1. Interrogez `http://127.0.0.1:8002/scout.html` puis `http://127.0.0.1:8002/joueur/detail.html?id=231747` avec `requests.get()`.
+1. Interrogez `https://fc26players.netlify.app/scout.html` puis `https://fc26players.netlify.app/joueur/detail?id=231747` avec `requests.get()`.
 2. Analysez chaque réponse avec `BeautifulSoup` et affichez :
    - le `status_code` ;
-   - le nombre de `.ligne-scout` sur `/scout.html` et de `td[data-stat]` sur `/joueur/detail.html?id=231747` ;
-   - les scripts chargés sur chaque page (`script[src]`).
+   - le nombre de `.ligne-scout` sur `/scout.html` et de `td[data-stat]` sur `/joueur/detail?id=231747` ;
+   - les scripts applicatifs chargés sur chaque page (`script[src^="/assets/"]`).
 
 **Résultat attendu**
 
 ```text
-/scout.html                   -> 200 | .ligne-scout : 0 | scripts : ['/assets/scout.js']
-/joueur/detail.html?id=231747 -> 200 | td[data-stat] : 0 | scripts : ['/assets/joueur-detail.js']
+/scout.html              -> 200 | .ligne-scout : 0 | scripts : ['/assets/scout.js']
+/joueur/detail?id=231747 -> 200 | td[data-stat] : 0 | scripts : ['/assets/joueur-detail.js']
 ```
 
 ---
@@ -994,9 +983,9 @@ Navigateur (Chromium / Firefox / WebKit)
 
 ## TP 4.2 : Investiguer `/assets/scout.js` et l'API `/api/top500.json`
 
-1. Téléchargez `http://127.0.0.1:8002/assets/scout.js` avec `requests.get()` et vérifiez qu'il appelle `fetch("/api/top500.json")`.
-2. Interrogez directement `http://127.0.0.1:8002/api/top500.json` avec `.json()`, puis affichez le nombre de joueurs et le 500e joueur de la liste.
-3. En inspectant `http://127.0.0.1:8002/assets/duel.js`, expliquez en une phrase pourquoi le *Score pépite U21* de `/duel.html` n'est pas directement présent dans `/api/top500.json`.
+1. Téléchargez `https://fc26players.netlify.app/assets/scout.js` avec `requests.get()` et vérifiez qu'il appelle `fetch("/api/top500.json")`.
+2. Interrogez directement `https://fc26players.netlify.app/api/top500.json` avec `.json()`, puis affichez le nombre de joueurs et le 500e joueur de la liste.
+3. En inspectant `https://fc26players.netlify.app/assets/duel.js`, expliquez en une phrase pourquoi le *Score pépite U21* de `/duel.html` n'est pas directement présent dans `/api/top500.json`.
 
 **Résultat attendu**
 
@@ -1036,7 +1025,7 @@ with sync_playwright() as p:
     page = context.new_page()
 
     rep = page.goto(
-        "https://econ-indicators.netlify.app/explorateur.html",
+        "https://eco-indicators.netlify.app/explorateur.html",
         wait_until="domcontentloaded",
         timeout=15_000,
     )
@@ -1167,7 +1156,7 @@ page.screenshot(path="explorateur.png", full_page=True)
 Rappel : au TP 4.1, `requests` trouvait `0` ligne `.ligne-scout`.
 
 Écrivez un script Playwright (`uv run --no-project --with playwright python ...`) qui :
-1. Ouvre `http://127.0.0.1:8002/scout.html` dans Chromium.
+1. Ouvre `https://fc26players.netlify.app/scout.html` dans Chromium.
 2. Attend la visibilité de `tr.ligne-scout` (`first.wait_for(state="visible", timeout=10_000)`).
 3. Affiche le nombre de lignes visibles (`count()`), le texte de `#compteur-joueurs`, le 1er et le 20e joueur affiché.
 4. Sauvegarde `page.content()` dans `donnees/velocite_france/exports/fc26_scout_rendu.html` et une capture dans `exports/fc26_scout.png`.
@@ -1184,9 +1173,9 @@ Compteur : 20 joueur(s) affiché(s) sur 500
 
 <!-- _class: practice -->
 
-## TP 5.2 : Lire une fiche dynamique `/joueur/detail.html?id=231747` et analyser le DOM hors-ligne
+## TP 5.2 : Lire une fiche dynamique `/joueur/detail?id=231747` et analyser le DOM hors-ligne
 
-1. Avec Playwright, ouvrez `http://127.0.0.1:8002/joueur/detail.html?id=231747`, attendez `td[data-stat="pace"]` (`wait_for(state="visible")`) et extrayez la vitesse (`pace`), le tir (`shooting`), la clause libératoire (`td[data-champ="clause"]`) et le nombre de styles de jeu (`ul.traits li`).
+1. Avec Playwright, ouvrez `https://fc26players.netlify.app/joueur/detail?id=231747`, attendez `td[data-stat="pace"]` (`wait_for(state="visible")`) et extrayez la vitesse (`pace`), le tir (`shooting`), la clause libératoire (`td[data-champ="clause"]`) et le nombre de styles de jeu (`ul.traits li`).
 2. Sans relancer de navigateur, lisez `exports/fc26_scout_rendu.html` (TP 5.1) avec `BeautifulSoup` pour calculer la note minimale, maximale et moyenne des 20 joueurs rendus.
 
 **Résultat attendu**
@@ -1217,10 +1206,10 @@ Piloter filtres, onglets et modales, intercepter des réponses JSON et utiliser 
 
 <div>
 
-Exemple sur `econ-indicators.netlify.app/comparateur.html` :
+Exemple sur `eco-indicators.netlify.app/comparateur.html` :
 
 ```python
-page.goto("https://econ-indicators.netlify.app/comparateur.html")
+page.goto("https://eco-indicators.netlify.app/comparateur.html")
 page.get_by_label("Pays A").select_option("france")
 page.get_by_label("Pays B").select_option("germany")
 page.get_by_role("button", name="Comparer les deux économies").click()
@@ -1267,7 +1256,7 @@ print(page.locator("#table-indice-composite tbody tr").first.inner_text())
 
 ```python
 with page.expect_response("**/api/indicators.json") as rep_info:
-    page.goto("https://econ-indicators.netlify.app/explorateur.html")
+    page.goto("https://eco-indicators.netlify.app/explorateur.html")
 
 donnees = rep_info.value.json()
 print("Pays interceptés :", donnees["count"])   # 167
@@ -1283,7 +1272,7 @@ L'action déclencheuse (`goto`, `click`) doit toujours se trouver **à l'intéri
 
 ```bash
 uv run --no-project --with playwright python -m playwright codegen \
-  --target python https://econ-indicators.netlify.app/comparateur.html
+  --target python https://eco-indicators.netlify.app/comparateur.html
 ```
 
 - Ouvre un navigateur et l'**inspecteur Playwright** côte à côte.
@@ -1331,7 +1320,7 @@ uv run --no-project --with playwright python -m playwright codegen \
 
 ## TP 6.1 : Charger plus de joueurs et filtrer `/scout.html`
 
-Sur `http://127.0.0.1:8002/scout.html` (après attente de `tr.ligne-scout`) :
+Sur `https://fc26players.netlify.app/scout.html` (après attente de `tr.ligne-scout`) :
 1. Cliquez une fois sur `#btn-charger-plus` et vérifiez que le tableau passe de `20` à `40` lignes.
 2. Filtrez ensuite avec `page.get_by_label("Ligue").select_option("Ligue 1")` puis `page.get_by_label("Âge maximum").fill("21")`.
 3. Affichez les joueurs affichés (nom, club, âge et note globale).
@@ -1352,7 +1341,7 @@ Filtre Ligue 1 & âge <= 21 (3 joueurs) :
 
 ## TP 6.2 : Piloter le comparateur par onglets sur `/duel.html`
 
-Sur `http://127.0.0.1:8002/duel.html` :
+Sur `https://fc26players.netlify.app/duel.html` :
 1. Sélectionnez `K. Mbappé` (`"231747"`) dans `get_by_label("Joueur A")` et `Lamine Yamal` (`"277643"`) dans `get_by_label("Joueur B")`.
 2. Cliquez sur `get_by_role("button", name="Comparer les deux joueurs")`.
 3. Cliquez sur l'onglet `get_by_role("tab", name="Statistiques terrain")`.
@@ -1373,7 +1362,7 @@ Sur `http://127.0.0.1:8002/duel.html` :
 
 ## TP 6.3 : Extraire le Top 10 Pépites U21 (calcul côté client) et exporter en CSV
 
-Sur `http://127.0.0.1:8002/duel.html`, le classement *Top 10 Pépites U21* n'existe dans aucun fichier JSON : il est calculé en JavaScript après clic sur `#btn-pepites`.
+Sur `https://fc26players.netlify.app/duel.html`, le classement *Top 10 Pépites U21* n'existe dans aucun fichier JSON : il est calculé en JavaScript après clic sur `#btn-pepites`.
 
 1. Cliquez sur `page.locator("#btn-pepites")` et attendez `#table-pepites tbody tr`.
 2. Extrayez les 10 lignes (`rang`, `nom`, `club`, `age`, `progression`, `score_pepite`).

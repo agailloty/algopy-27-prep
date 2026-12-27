@@ -1173,7 +1173,7 @@ def generer() -> None:
 
     # Fichiers Netlify et métadonnées
     (OUT_DIR / "robots.txt").write_text(
-        "User-agent: *\nAllow: /\nAllow: /pays/\nAllow: /api/\nDisallow: /prive/\nSitemap: https://econ-indicators.netlify.app/sitemap.xml\n",
+        "User-agent: *\nAllow: /\nAllow: /pays/\nAllow: /api/\nDisallow: /prive/\nSitemap: https://eco-indicators.netlify.app/sitemap.xml\n",
         encoding="utf-8",
         newline="\n",
     )
@@ -1506,10 +1506,10 @@ def generer() -> None:
 
     # Sitemap XML
     urls_sitemap = [
-        "https://econ-indicators.netlify.app/",
-        "https://econ-indicators.netlify.app/explorateur.html",
-        "https://econ-indicators.netlify.app/comparateur.html",
-        *[f"https://econ-indicators.netlify.app/pays/page-{i}.html" for i in range(1, nb_pages + 1)],
+        "https://eco-indicators.netlify.app/",
+        "https://eco-indicators.netlify.app/explorateur.html",
+        "https://eco-indicators.netlify.app/comparateur.html",
+        *[f"https://eco-indicators.netlify.app/pays/page-{i}.html" for i in range(1, nb_pages + 1)],
     ]
     sitemap_xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'

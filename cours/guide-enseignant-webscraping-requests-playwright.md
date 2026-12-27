@@ -12,12 +12,12 @@ Ce document accompagne le diaporama [webscraping-requests-playwright.md](./websc
 
 ### 1. Sites web du cours et des TP
 
-| Rôle | Base directory Netlify | Build (`netlify.toml`) | Lancement local |
+| Rôle | URL publiée (Netlify) | Base directory Netlify | Secours hors-ligne (local) |
 | :--- | :--- | :--- | :--- |
-| **Exemples de cours** (`indicators.csv`, 167 pays) | `sites/econ-indicators` | `python3 build.py` → `dist/` | `python3 sites/econ-indicators/build.py && python3 -m http.server 8001 --directory sites/econ-indicators/dist` |
-| **Travaux pratiques** (Kaggle FC 26, 500 joueurs) | `sites/fc26-players` | `python3 build.py` → `dist/` | `python3 sites/fc26-players/build.py && python3 -m http.server 8002 --directory sites/fc26-players/dist` |
+| **Exemples de cours** (`indicators.csv`, 167 pays) | `https://eco-indicators.netlify.app/` | `sites/econ-indicators` | `python3 sites/econ-indicators/build.py && python3 -m http.server 8001 --directory sites/econ-indicators/dist` |
+| **Travaux pratiques** (Kaggle FC 26, 500 joueurs) | `https://fc26players.netlify.app/` | `sites/fc26-players` | `python3 sites/fc26-players/build.py && python3 -m http.server 8002 --directory sites/fc26-players/dist` |
 
-Tous les corrigés ci-dessous pointent vers `http://127.0.0.1:8002` (modifiable en une constante `BASE_URL` si vous hébergez également le site FC 26 sur Netlify).
+Tous les corrigés ci-dessous pointent directement vers `https://fc26players.netlify.app` (remplaçable par `http://127.0.0.1:8002` en cas de coupure réseau).
 
 ### 2. Commandes `uv`
 
@@ -35,17 +35,17 @@ uv run --no-project --with playwright --with beautifulsoup4 python mon_script_pw
 ## Module 1 : Protocole HTTP et bibliothèque `requests`
 
 ### Repères d'animation
-- Montrez d'abord en direct `https://econ-indicators.netlify.app/pays/page-1.html` et `https://econ-indicators.netlify.app/api/regions.json` dans un navigateur, puis faites observer le terminal du serveur local `8002` pendant le TP 1.1.
+- Montrez d'abord en direct `https://eco-indicators.netlify.app/pays/page-1.html` et `https://eco-indicators.netlify.app/api/regions.json` dans un navigateur, puis faites lancer le TP 1.1 sur `https://fc26players.netlify.app`.
 
-### Corrigé TP 1.1 : Contrôler `robots.txt` et les codes HTTP sur FC26 Scouting
+### Corrigé TP 1.1 : Contrôler `robots.txt` et les codes HTTP sur `fc26players.netlify.app`
 
 ```python
 import requests
 
-base_url = "http://127.0.0.1:8002"
+base_url = "https://fc26players.netlify.app"
 
 for chemin in ["/robots.txt", "/", "/inexistant"]:
-    r = requests.get(f"{base_url}{chemin}", timeout=5)
+    r = requests.get(f"{base_url}{chemin}", timeout=10)
     ct = r.headers.get("Content-Type", "")
     try:
         r.raise_for_status()
@@ -62,9 +62,9 @@ from pathlib import Path
 import requests
 
 r = requests.get(
-    "http://127.0.0.1:8002/joueurs/page-1.html",
+    "https://fc26players.netlify.app/joueurs/page-1.html",
     headers={"User-Agent": "FC26TP/1.0"},
-    timeout=5,
+    timeout=10,
 )
 r.raise_for_status()
 
@@ -80,7 +80,7 @@ print(f"Fichier sauvegardé : {sortie}")
 ```python
 import requests
 
-r = requests.get("http://127.0.0.1:8002/api/leagues.json", timeout=5)
+r = requests.get("https://fc26players.netlify.app/api/leagues.json", timeout=10)
 r.raise_for_status()
 data = r.json()
 
@@ -115,7 +115,7 @@ ovr = j0.select_one("em.note-ovr").get_text(strip=True)
 print("Titre :", soup.title.get_text(strip=True))
 print("Joueurs sur la page 1 :", len(lignes))
 print(f"1er : {lien.get_text(strip=True)} ({postes}) | {j0.get('data-club')} ({j0.get('data-ligue')}) | OVR {ovr}")
-print("URL :", urljoin("http://127.0.0.1:8002/", lien["href"]))
+print("URL :", urljoin("https://fc26players.netlify.app/", lien["href"]))
 ```
 
 ### Corrigé TP 2.2 : Isoler la note globale et convertir la valeur marchande
@@ -193,20 +193,20 @@ import requests
 captures = Path("donnees/velocite_france/exports/captures_fc26")
 captures.mkdir(parents=True, exist_ok=True)
 
-url = "http://127.0.0.1:8002/joueurs/page-1.html"
+url = "https://fc26players.netlify.app/joueurs/page-1.html"
 num, max_pages = 1, 15
 
 with requests.Session() as session:
     session.headers.update({"User-Agent": "FC26TP/1.0"})
     while url and num <= max_pages:
-        r = session.get(url, timeout=5)
+        r = session.get(url, timeout=10)
         r.raise_for_status()
         (captures / f"page-{num:02d}.html").write_bytes(r.content)
         soup = BeautifulSoup(r.content, "html.parser")
         suiv = soup.select_one("a.suivant")
         url = urljoin(url, suiv["href"]) if suiv and suiv.get("href") else None
         num += 1
-        time.sleep(0.05)
+        time.sleep(0.1)
 
 fichiers = sorted(captures.glob("page-*.html"))
 print(f"Pages collectées : {len(fichiers)} (de {fichiers[0].name} à {fichiers[-1].name})")
@@ -263,7 +263,7 @@ with sortie.open("w", encoding="utf-8", newline="") as f:
     for j in tous500:
         w.writerow([j["id"], j["nom"], j["club"], j["ligue"], j["nation"], j["age"], j["ovr"], j["valeur_eur"] or "", j["pepite"]])
 
-ligues_json = {l["league_name"]: l["nb_joueurs"] for l in requests.get("http://127.0.0.1:8002/api/leagues.json", timeout=5).json()["leagues"]}
+ligues_json = {l["league_name"]: l["nb_joueurs"] for l in requests.get("https://fc26players.netlify.app/api/leagues.json", timeout=10).json()["leagues"]}
 coherent = (par_ligue == ligues_json)
 print(f"Fichier généré : {sortie} ({len(tous500)} lignes de données)")
 print("Cohérence HTML / JSON :", coherent)
@@ -273,19 +273,19 @@ print("Cohérence HTML / JSON :", coherent)
 
 ## Module 4 : Limites de `requests` et DOM dynamique
 
-### Corrigé TP 4.1 : Constater la limite de `requests` sur `/scout.html` et `/joueur/detail.html`
+### Corrigé TP 4.1 : Constater la limite de `requests` sur `/scout.html` et `/joueur/detail`
 
 ```python
 from bs4 import BeautifulSoup
 import requests
 
-r_scout = requests.get("http://127.0.0.1:8002/scout.html", timeout=5)
+r_scout = requests.get("https://fc26players.netlify.app/scout.html", timeout=10)
 s_scout = BeautifulSoup(r_scout.content, "html.parser")
-print(f"/scout.html                   -> {r_scout.status_code} | .ligne-scout : {len(s_scout.select('.ligne-scout'))} | scripts : {[s.get('src') for s in s_scout.select('script[src]')]}")
+print(f"/scout.html              -> {r_scout.status_code} | .ligne-scout : {len(s_scout.select('.ligne-scout'))} | scripts : {[s.get('src') for s in s_scout.select('script[src^=\"/assets/\"]')]}")
 
-r_det = requests.get("http://127.0.0.1:8002/joueur/detail.html?id=231747", timeout=5)
+r_det = requests.get("https://fc26players.netlify.app/joueur/detail?id=231747", timeout=10)
 s_det = BeautifulSoup(r_det.content, "html.parser")
-print(f"/joueur/detail.html?id=231747 -> {r_det.status_code} | td[data-stat] : {len(s_det.select('td[data-stat]'))} | scripts : {[s.get('src') for s in s_det.select('script[src]')]}")
+print(f"/joueur/detail?id=231747 -> {r_det.status_code} | td[data-stat] : {len(s_det.select('td[data-stat]'))} | scripts : {[s.get('src') for s in s_det.select('script[src^=\"/assets/\"]')]}")
 ```
 
 ### Corrigé TP 4.2 : Investiguer `/assets/scout.js` et `/api/top500.json`
@@ -293,11 +293,11 @@ print(f"/joueur/detail.html?id=231747 -> {r_det.status_code} | td[data-stat] : {
 ```python
 import requests
 
-r_js = requests.get("http://127.0.0.1:8002/assets/scout.js", timeout=5)
+r_js = requests.get("https://fc26players.netlify.app/assets/scout.js", timeout=10)
 r_js.raise_for_status()
 detecte = 'fetch("/api/top500.json")' in r_js.text
 
-r_api = requests.get("http://127.0.0.1:8002/api/top500.json", timeout=5)
+r_api = requests.get("https://fc26players.netlify.app/api/top500.json", timeout=10)
 r_api.raise_for_status()
 players = r_api.json()["players"]
 
@@ -323,7 +323,7 @@ with sync_playwright() as p:
     context = browser.new_context(locale="fr-FR")
     page = context.new_page()
 
-    page.goto("http://127.0.0.1:8002/scout.html", wait_until="domcontentloaded")
+    page.goto("https://fc26players.netlify.app/scout.html", wait_until="domcontentloaded")
     lignes = page.locator("tr.ligne-scout")
     lignes.first.wait_for(state="visible", timeout=10_000)
 
@@ -338,7 +338,7 @@ with sync_playwright() as p:
     browser.close()
 ```
 
-### Corrigé TP 5.2 : Lire une fiche dynamique `/joueur/detail.html?id=231747` et analyser le DOM hors-ligne
+### Corrigé TP 5.2 : Lire une fiche dynamique `/joueur/detail?id=231747` et analyser le DOM hors-ligne
 
 ```python
 from pathlib import Path
@@ -348,7 +348,7 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)
     page = browser.new_page(locale="fr-FR")
-    page.goto("http://127.0.0.1:8002/joueur/detail.html?id=231747", wait_until="domcontentloaded")
+    page.goto("https://fc26players.netlify.app/joueur/detail?id=231747", wait_until="domcontentloaded")
     page.locator('td[data-stat="pace"]').wait_for(state="visible", timeout=10_000)
 
     pac = page.locator('td[data-stat="pace"]').inner_text()
@@ -376,7 +376,7 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)
     page = browser.new_page(locale="fr-FR")
-    page.goto("http://127.0.0.1:8002/scout.html", wait_until="domcontentloaded")
+    page.goto("https://fc26players.netlify.app/scout.html", wait_until="domcontentloaded")
 
     lignes = page.locator("tr.ligne-scout")
     lignes.first.wait_for(state="visible", timeout=10_000)
@@ -406,7 +406,7 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)
     page = browser.new_page(locale="fr-FR")
-    page.goto("http://127.0.0.1:8002/duel.html", wait_until="domcontentloaded")
+    page.goto("https://fc26players.netlify.app/duel.html", wait_until="domcontentloaded")
 
     page.get_by_label("Joueur A").locator('option[value="231747"]').wait_for(state="attached", timeout=10_000)
     page.get_by_label("Joueur A").select_option("231747")
@@ -433,7 +433,7 @@ resultats = []
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)
     page = browser.new_page(locale="fr-FR")
-    page.goto("http://127.0.0.1:8002/duel.html", wait_until="domcontentloaded")
+    page.goto("https://fc26players.netlify.app/duel.html", wait_until="domcontentloaded")
 
     page.get_by_label("Joueur A").locator("option").first.wait_for(state="attached", timeout=10_000)
     page.locator("#btn-pepites").click()

@@ -1,4 +1,4 @@
-# EconIndicators (Netlify : `econ-indicators.netlify.app`)
+# EconIndicators (Netlify : [eco-indicators.netlify.app](https://eco-indicators.netlify.app/))
 
 Les pages HTML sont générées au moment du build dans `dist/` (non versionné) depuis `data/indicators.csv` via `build.py`.
 
